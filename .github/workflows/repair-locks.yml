@@ -23,7 +23,7 @@ jobs:
         working-directory: nextjs-cv
         run: |
           npm pkg delete dependencies.tar
-          npm pkg set 'overrides.vite=^8.3.7' 'overrides.ws=^8.22.3'
+          npm pkg set 'devDependencies.jsdom=^31.3.0' 'overrides.vite=^8.3.7' 'overrides.ws=^8.22.3'
           (cd api && npm pkg set 'overrides.effect=^3.22.1' 'overrides.vite=^8.3.7')
           for dir in . api; do
             mv "$dir/package-lock.json" "$RUNNER_TEMP/$(basename "$(realpath "$dir")").original.json"
