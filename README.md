@@ -12,6 +12,23 @@ docker compose -f nextjs-cv/docker-compose.yml ps
 
 Conserver la valeur hors Git. Pour un volume existant, reprendre son mot de passe actuel, compatible URL. Le changement d'une variable Compose ne réinitialise pas PostgreSQL.
 
+### Q75 · Dependabot
+
+[La PR automatique nº 10](https://github.com/MaramMiadi/mini-cv/pull/10) propose une mise à jour conjointe de minimatch et typescript-eslint. GitHub associe cette PR à une alerte de gravité modérée. Une revue est requise avant fusion.
+
+![PR de sécurité de Dependabot](evidence/dependabot-pr-10.png)
+
+### Q85–87 · Résultats observés
+
+[Exécution de référence](https://github.com/MaramMiadi/mini-cv/actions/runs/51758128833/job/160006681634) sur linux/amd64, de c20a857 à 840108e. Les quatre mesures ont abouti. Le nettoyage du cache Trivy a ensuite échoué. Les temps sont ceux d’un essai unique, dans l’ordre avant puis après.
+
+| Image | Taille en octets | Durée | Vulnérabilités | HIGH ou CRITICAL |
+|---|---:|---:|---:|---:|
+| Next.js | 86 773 046 → 86 772 967 | 80 → 38 s | 2 → 2 | 0 → 0 |
+| Express | 260 985 825 → 149 499 548 | 31 → 24 s | 1 → 1 | 1 → 1 |
+
+La réduction de taille atteint 42,7 % pour l’API. L’image Next.js utilisait déjà plusieurs étapes. Le nombre de vulnérabilités reste inchangé dans ce relevé.
+
 ## Activité 5 · 70 à 84
 
 Le workflow CI lance Vitest, PostgreSQL, Prisma, npm audit, Gitleaks, Semgrep, Buildx et Trivy. Les jobs de publication sont séparés. Une action compromise peut lire les jetons du job et modifier une image. Les références des actions sont figées par SHA et les droits d'écriture limités aux jobs concernés. Les images des outils de scan restent à verrouiller par digest.
