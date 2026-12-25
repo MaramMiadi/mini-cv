@@ -3,16 +3,15 @@ name: mini-cv CI
 
 on:
   push:
-    branches: [act5, main]
   pull_request:
-    branches: [act5, main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: mini-cv-ci-${{ github.workflow }}-${{ github.ref }}
+  group: mini-cv-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -32,7 +31,7 @@ jobs:
             -w /repo \
             ghcr.io/gitleaks/gitleaks:latest \
             detect \
-            --source /repo \
+            --redact --source /repo \
             --gitleaks-ignore-path .gitleaksignore \
             --exit-code 1
 

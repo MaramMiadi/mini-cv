@@ -9,7 +9,7 @@ RUN apk add --no-cache libc6-compat
 FROM base AS deps
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit
 
 # Build the Next.js application
 FROM base AS builder
@@ -21,7 +21,7 @@ COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN npm run build
+RUN --mount=type=cache,target=/app/.next/cache npm run build
 
 # Production image
 FROM node:22-alpine AS runner

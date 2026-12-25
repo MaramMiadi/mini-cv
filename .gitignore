@@ -6,3 +6,14 @@
 reports/
 gitleaks-report.json
 .dependency-check-data/
+
+node_modules/
+*.bak
+*.swp
+*.tfstate*
+.terraform/
+.terragrunt-cache/
+*.tfplan
+.env
+*.key
+*.pem
