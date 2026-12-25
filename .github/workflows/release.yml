@@ -22,11 +22,12 @@ jobs:
       id-token: write
     env:
       HARBOR_HOST: ${{ vars.HARBOR_HOST }}
-      DOCKER_CONFIG: ${{ runner.temp }}/portfolio-docker
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Use an isolated Docker configuration
+        run: echo "DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/portfolio-docker.XXXXXX")" >> "$GITHUB_ENV"
       - name: Login with project robot
         env:
           ROBOT: ${{ secrets.HARBOR_USER }}
@@ -42,12 +43,16 @@ jobs:
           path: reports/
           if-no-files-found: error
       - if: always()
-        run: docker logout "$HARBOR_HOST"
+        run: |
+          if [[ "${DOCKER_CONFIG:-}" == "$RUNNER_TEMP"/portfolio-docker.* ]]; then
+            docker logout "$HARBOR_HOST"
+          fi
   release:
     needs: publish
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
