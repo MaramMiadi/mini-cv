@@ -1,0 +1,26 @@
+Name:      localhost:5000/portfolio/frontend@sha256:44fb1392f6a832400786852d5e05cb802acef0f4c1106593cbddcd6ddfbfc112
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:44fb1392f6a832400786852d5e05cb802acef0f4c1106593cbddcd6ddfbfc112
+
+Manifests:
+  Name:        localhost:5000/portfolio/frontend@sha256:867326ca68ed3e627b7f917765b3ff593ea5f4d1768d5f2b2af41a37c404bbb7
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/amd64
+
+  Name:        localhost:5000/portfolio/frontend@sha256:578e0e4c6e3be658276138725f1fb3ab1c6f903050ebc97f75c65aeb56e4a152
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/arm64
+
+  Name:        localhost:5000/portfolio/frontend@sha256:988e02f40cde07e3ed16ac3bf08cfb3aaf9667138adef29c04cdac9ebe46cc35
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations:
+    vnd.docker.reference.digest: sha256:867326ca68ed3e627b7f917765b3ff593ea5f4d1768d5f2b2af41a37c404bbb7
+    vnd.docker.reference.type:   attestation-manifest
+
+  Name:        localhost:5000/portfolio/frontend@sha256:eac4ef9173075358d2d041e219435a23204a276c5ba1c8164b3f0d4e2ca1bb0e
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations:
+    vnd.docker.reference.digest: sha256:578e0e4c6e3be658276138725f1fb3ab1c6f903050ebc97f75c65aeb56e4a152
+    vnd.docker.reference.type:   attestation-manifest

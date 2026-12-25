@@ -1,73 +1,149 @@
-# DevSecOps Portfolio · Maram Miadi
+# DevSecOps Portfolio — Maram Miadi
 
-L'application active est dans `nextjs-cv/`. Le Compose à la racine sert la première version HTML. Pour démarrer la version Next.js avec une **nouvelle** base locale, exécuter depuis la racine sous Linux :
+**Activité 5 · Questions 70 à 105**
+Le portfolio associe une interface Next.js à une API Express avec Prisma et PostgreSQL. La branche de travail est [act5](https://github.com/MaramMiadi/mini-cv/tree/act5).
+
+## Démarrer le portfolio
+
+Depuis la racine, sous Linux avec Docker Compose et Node.js, utiliser le fichier de `nextjs-cv`. Le Compose à la racine lance l'ancienne version HTML. Pour une base neuve, exécuter les commandes suivantes.
 
 ```bash
 bash scripts/check.sh
 export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 docker compose -f nextjs-cv/docker-compose.yml up -d --build --wait
-curl -fsS http://localhost:3000/
 docker compose -f nextjs-cv/docker-compose.yml ps
+curl -fsS http://localhost:3000/
 ```
 
-Conserver la valeur hors Git. Pour un volume existant, reprendre son mot de passe actuel, compatible URL. Le changement d'une variable Compose ne réinitialise pas PostgreSQL.
+Conserver le mot de passe hors Git. Avec un volume existant, utiliser son mot de passe actuel. Modifier la variable ne change pas le mot de passe déjà enregistré par PostgreSQL.
 
-### Q75 · Dependabot
+## Q70 à Q78 — Intégration continue
 
-[La PR automatique nº 10](https://github.com/MaramMiadi/mini-cv/pull/10) propose une mise à jour conjointe de minimatch et typescript-eslint. GitHub associe cette PR à une alerte de gravité modérée. Une revue est requise avant fusion.
+**Q70 · Tests.** Le [workflow CI](.github/workflows/ci.yml) s'exécute sur les push et les pull requests. Les deux jobs installent les versions verrouillées avec `npm ci`. Vitest teste le frontend avant la compilation Next.js. Pour l'API, le runner démarre PostgreSQL 16, génère le client Prisma et applique les migrations avant Vitest.
 
-![PR de sécurité de Dependabot](evidence/dependabot-pr-10.png)
+**Q71 · Sécurité du code et des dépendances.** Gitleaks inspecte l'historique en masquant les valeurs détectées. Semgrep analyse le code source avec `--error`. Les deux audits npm bloquent dès le niveau HIGH. L'ancien jsdom dépendait d'une version vulnérable de parse5. Après mise à jour, [les deux audits](https://github.com/MaramMiadi/mini-cv/actions/runs/51844342389/job/160282178932) ont signalé zéro vulnérabilité sur les fichiers verrouillés du commit `e822bdc`. Cette mesure concerne les paquets npm de cette révision.
 
-### Q85–87 · Résultats observés
+![Q71 — Les deux audits npm et le commit des fichiers vérifiés](evidence/npm-audit.png)
 
-[Exécution de référence](https://github.com/MaramMiadi/mini-cv/actions/runs/51758128833/job/160006681634) sur linux/amd64, de c20a857 à 840108e. Les quatre mesures ont abouti. Le nettoyage du cache Trivy a ensuite échoué. Les temps sont ceux d’un essai unique, dans l’ordre avant puis après.
+**Q72 · Construction.** Après les quatre jobs précédents, Buildx charge les images locales `mini-cv-frontend:ci` et `mini-cv-api:ci` sur le runner. Ce job ne publie aucune image.
 
-| Image | Taille en octets | Durée | Vulnérabilités | HIGH ou CRITICAL |
-|---|---:|---:|---:|---:|
-| Next.js | 86 773 046 → 86 772 967 | 80 → 38 s | 2 → 2 | 0 → 0 |
-| Express | 260 985 825 → 149 499 548 | 31 → 24 s | 1 → 1 | 1 → 1 |
+**Q73 · Trivy.** Chaque image est analysée avec `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`. Une vulnérabilité de cette gravité avec correctif disponible bloque le job. Le bilan comparatif de Q87 compte aussi les failles sans correctif.
 
-La réduction de taille atteint 42,7 % pour l’API. L’image Next.js utilisait déjà plusieurs étapes. Le nombre de vulnérabilités reste inchangé dans ce relevé.
+[Les cinq jobs ont réussi sur 2247369](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802018).
 
-## Activité 5 · 70 à 84
+![Q70 à Q73 — Résultats de la CI](evidence/ci.png)
 
-Le workflow CI lance Vitest, PostgreSQL, Prisma, npm audit, Gitleaks, Semgrep, Buildx et Trivy. Les jobs de publication sont séparés. Une action compromise peut lire les jetons du job et modifier une image. Les références des actions sont figées par SHA et les droits d'écriture limités aux jobs concernés. Les images des outils de scan restent à verrouiller par digest.
+**Q74 · Semgrep et CodeQL.** Semgrep applique des règles dans le job SAST. L'exception CSRF dans [server.js](nextjs-cv/api/src/server.js) est à réexaminer si l'API adopte une authentification par cookie. CodeQL interroge une base représentant le programme et ses flux de données. La configuration par défaut JavaScript/TypeScript est active dans GitHub.
 
-Sur GitHub, vérifier la configuration par défaut CodeQL JavaScript/TypeScript et les alertes Dependabot. Les mises à jour hebdomadaires sont déclarées dans .github/dependabot.yml. Comparer les deux scans sur le même commit, en tenant compte de l'exception CSRF documentée dans server.js.
-
-| Outil | Source des résultats | Alertes sur le même SHA |
+| Outil | Périmètre observé | Résultat |
 |---|---|---|
-| Semgrep | journal du job SAST | à mesurer |
-| CodeQL | Security → Code scanning | à mesurer |
+| [Semgrep](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802018/job/160283655283) | act5, 2247369 | Job réussi, aucun résultat bloquant |
+| [CodeQL](https://github.com/MaramMiadi/mini-cv/security/code-scanning) | Branche principale | 0 alerte ouverte et 0 fermée lors du relevé |
 
-Jenkins utilise le Jenkinsfile et un agent administré localement. Actions associe les contrôles aux PR et fournit des runners hébergés. Le registre privé nécessite ici un runner isolé ayant accès au réseau du laboratoire.
+Les révisions diffèrent. Ces résultats ne permettent pas de classer les deux outils par efficacité.
 
-Conserver act5 à act10 comme jalons. Créer une branche feat/sujet ou fix/sujet, ouvrir une PR, demander une revue puis fusionner. Dans les règles de main, exiger une PR, une approbation, aucun contournement et les quatre contrôles de tests/audits et scans ainsi que « Build and scan Docker images ». Vérifier également CodeQL. Conserver les captures de la PR Dependabot, d'une PR refusée et d'une publication. Ne pas désactiver les contrôles pour publier.
+**Q75 · Dependabot.** La [configuration](.github/dependabot.yml) vérifie chaque semaine le frontend, l'API et les actions GitHub. La [PR nº 10](https://github.com/MaramMiadi/mini-cv/pull/10) propose une mise à jour conjointe de minimatch et typescript-eslint pour une alerte modérée.
 
-Sur main, fix: incrémente PATCH, feat: MINOR et BREAKING CHANGE: MAJOR. semantic-release joint le journal généré et les SBOM à la release. Pour un historique cumulatif, consulter Releases. Un commit docs: seul ne déclenche normalement aucune version.
+![Q75 — Proposition automatique de Dependabot](evidence/dependabot-pr-10.png)
 
-## 85 à 95 · Mesures et registre
+**Q76 · Permissions.** La CI lit le dépôt et ne conserve pas le jeton de checkout. Le job de publication Harbor peut demander une identité OIDC. Seul le job de création de la release reçoit le droit d'écrire dans le dépôt.
 
-Lancer `bash scripts/measure.sh` sur le même hôte avec Git complet, Docker Buildx, Trivy et jq. Le script compare c20a857 au code courant, sans cache de couches, sur amd64. Le frontend initial était déjà multi-stage. Les valeurs réelles sont dans reports/images.csv après succès.
+**Q77 · Dépendances de CI.** Une action compromise peut modifier les fichiers de travail ou lire un jeton exposé au job. Les actions sont référencées par SHA complet. Les images de scanners utilisent encore des tags modifiables, un risque résiduel à traiter par verrouillage des digests.
 
-| Image | Octets avant → après | Secondes | HIGH + CRITICAL |
-|---|---|---|---|
-| frontend | à mesurer | à mesurer | à mesurer |
-| api | à mesurer | à mesurer | à mesurer |
+**Q78 · Comparaison.** Jenkins exécute le Jenkinsfile sur un agent dont il faut gérer les outils et les mises à jour. Actions fournit ici les runners de test et affiche les contrôles directement dans la PR. Le registre privé demande un accès réseau au laboratoire dans les deux cas.
 
-Sur une VM dédiée, récupérer et authentifier l'[installeur Harbor](https://goharbor.io/docs/2.14.0/install-config/run-installer-script/), copier harbor.yml.tmpl vers harbor.yml, définir le nom DNS, TLS et les mots de passe hors Git puis lancer `sudo ./install.sh --with-trivy`. Vérifier les ports 80/443 avant installation. Créer le projet privé portfolio, lecture seule pour le cluster, robot CI pull/push, administrateur distinct. Activer le scan à chaque push. Simuler la rétention des dix dernières versions avant activation, préserver les digests déployés et leurs signatures. Comparer les CVE Harbor et Trivy par digest, architecture, date de base et filtre des correctifs. GHCR délègue l'exploitation à GitHub. Harbor apporte contrôle local, RBAC, analyse et rétention avec maintenance locale.
+## Q79 à Q84 — Revue et versionnement
 
-Dans l'environnement GitHub harbor limité à main, définir HARBOR_HOST (DNS sans protocole), HARBOR_USER et HARBOR_TOKEN (secrets robot). Utiliser un runner Linux **éphémère réservé aux publications de confiance**, label harbor, avec CA de confiance, Buildx amd64/arm64, jq, Trivy, Syft et Cosign. Ne pas exposer ce runner aux PR. Les noms sont `$HARBOR_HOST/portfolio/{api,frontend}:sha-$GITHUB_SHA`. Un push en registre est une mise en attente. Seules les références vérifiées deviennent des artefacts de livraison.
+**Q79 · Pull request.** La [PR nº 8](https://github.com/MaramMiadi/mini-cv/pull/8) illustre la fusion de `feature/git-workflow-demo` vers `act5`. Pour une modification, créer une branche courte, décrire les tests dans la PR, demander une revue puis intégrer les corrections avant fusion.
 
-## 96 à 105 · Origine et intégrité
+**Q80 · Protection.** La règle [protect-main](https://github.com/MaramMiadi/mini-cv/settings/rules/27327286) impose une PR et une approbation. Elle interdit les suppressions et les push forcés. La liste de contournement est vide.
 
-Télécharger l'artefact supply-chain dans reports/. Consulter *.inspect.txt et *.spdx.json pour les manifestes et inventaires par architecture. Vérifier de nouveau chaque digest avec les identités OIDC du [workflow signé](https://docs.sigstore.dev/cosign/verifying/verify/).
+![Q80 — Branche main et approbation obligatoire](evidence/protect-main.png)
+
+**Q81 · Contrôles obligatoires.** L’activation reste à confirmer dans GitHub. Les cinq contrôles visés sont Gitleaks, Semgrep, tests et audit frontend, tests et audit API, puis construction et analyse Docker.
+
+**Q82 · Conventional Commits.** Un exemple du dépôt est `fix: upgrade jsdom to resolve the parse5 audit finding`. Le préfixe donne la nature de la modification et le reste du message décrit son but.
+
+**Q83 · SemVer.** À partir de 1.2.3, une correction `fix` donne 1.2.4, une fonctionnalité compatible `feat` donne 1.3.0 et une rupture signalée par `BREAKING CHANGE` donne 2.0.0. Un changement documentaire seul ne déclenche normalement aucune version.
+
+**Q84 · Publication automatisée.** Le [workflow de livraison](.github/workflows/release.yml) attend les contrôles de main et la validation des images Harbor. [semantic-release](release.config.cjs) analyse les commits, génère le journal et joint CHANGELOG.md, les SBOM et les références vérifiées à la release. Aucune publication de cette révision sur main n'est attestée ici.
+
+## Q85 à Q89 — Construction et mesures
+
+**Q85 · Multi-stage.** Le [frontend](nextjs-cv/Dockerfile) séparait déjà dépendances, compilation et exécution. La dernière étape reçoit la sortie standalone, les fichiers statiques et public. L'[API](nextjs-cv/api/Dockerfile) installe les dépendances de production et génère Prisma avant de copier le résultat dans une image sans npm. Le conteneur démarre avec l'utilisateur node et exécute les migrations avant le serveur.
+
+**Q86 · Taille et durée.** [L'exécution du benchmark](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802038) compare `c20a857` et `2247369` sur le même runner amd64 avec Buildx sans cache de couches. Les mesures incluent les mises à jour des dépendances. L'ordre avant puis après et le réseau peuvent influencer la durée de cet essai unique.
+
+| Image | Octets avant | Octets après | Réduction | Durée avant | Durée après |
+|---|---:|---:|---:|---:|---:|
+| Next.js | 86 773 419 | 85 898 608 | 1,0 % | 86 s | 38 s |
+| Express | 260 986 476 | 149 556 146 | 42,7 % | 32 s | 25 s |
+
+**Q87 · Vulnérabilités.** Avec la même base Trivy, le frontend passe de 2 à 0 vulnérabilité détectée et l'API de 1 à 0. Le seul résultat HIGH ou CRITICAL se trouvait dans l'ancienne API. Ces chiffres sont liés aux versions de la base et des images utilisées pour cet essai.
+
+![Q86 et Q87 — Résultats générés par GitHub Actions](evidence/docker.png)
+
+**Q88 · Buildx.** Les [révisions](evidence/revisions.txt) indiquent Buildx v0.39.1. Pour reproduire le tableau depuis les [données enregistrées](evidence/images.csv), lancer `node scripts/image-table.cjs evidence/images.csv`. Avec l'historique Git complet, Docker, Buildx et jq, `bash scripts/measure.sh` refait les mesures sur la révision courante.
+
+**Q89 · Multiarchitecture.** Le [laboratoire](.github/workflows/lab.yml) utilise QEMU et Buildx avec `--platform linux/amd64,linux/arm64`. Le script vérifie la présence des deux plateformes dans chaque index OCI. Les sorties de `docker buildx imagetools inspect` sont conservées pour [Next.js](evidence/frontend/inspect.txt) et [Express](evidence/api/inspect.txt). Les entrées supplémentaires de type attestation décrivent la construction. Le registre localhost disparaît avec le runner.
+
+## Q90 à Q95 — Registre Harbor
+
+Le laboratoire précédent valide le fonctionnement avec un registre temporaire. L'installation et les opérations Harbor ci-dessous restent à vérifier sur Ubuntu-Server-26.
+
+**Q90 · Installation.** Vérifier les ressources et les ports avant de préparer l'[installeur officiel Harbor](https://goharbor.io/docs/2.14.0/install-config/run-installer-script/). Contrôler son authenticité puis, dans le dossier extrait, copier le modèle uniquement si aucune configuration n'existe.
+
+```bash
+df -h / /var/lib
+free -h
+docker version
+docker compose version
+ss -lnt | grep -E ':(80|443) ' || true
+cp -n harbor.yml.tmpl harbor.yml
+```
+
+Renseigner le FQDN, les chemins du certificat TLS et de sa clé, les mots de passe et le volume de données hors Git. Une fois ces valeurs vérifiées, lancer `sudo ./install.sh --with-trivy`, vérifier `sudo docker compose ps` puis l'état de l'API HTTPS.
+
+**Q91 · Dépôt privé.** Créer le projet privé `portfolio`. Définir la variable `HARBOR_HOST` et les secrets `HARBOR_USER` et `HARBOR_TOKEN` dans l'environnement GitHub harbor. Le [script de publication](scripts/publish.sh) pousse les tags `sha-<commit>` puis utilise les digests pour les contrôles. Il faut un runner Linux éphémère réservé aux publications de confiance, label harbor, avec CA reconnue, Buildx multiarchitecture, jq, Trivy, Syft et Cosign.
+
+**Q92 · Accès.** Réserver l'administration au responsable du projet. Donner au robot CI la lecture et le push dans portfolio, sans suppression. Le compte destiné au déploiement doit seulement pouvoir tirer les images. Vérifier ces droits sur un dépôt de test et confirmer le refus d'accès anonyme.
+
+**Q93 · Scan automatique.** Activer le scan à chaque push dans le projet Harbor. Pour comparer au scan CI, relever le même digest de plateforme, la date des bases, les sévérités et le filtrage des correctifs. Conserver le rapport Harbor et rapprocher les résultats par identifiant CVE et paquet.
+
+**Q94 · Rétention.** Simuler la conservation des dix versions les plus récentes de chaque dépôt. Contrôler les versions encore déployées, les signatures et les attestations avant toute activation. Aucune suppression effectuée.
+
+**Q95 · Choix du registre.** GHCR simplifie l'accès des workflows GitHub avec des permissions de paquet. Harbor laisse au laboratoire la gestion du stockage, du réseau, des robots, des scans et de la rétention. Ce choix implique d'entretenir TLS, les sauvegardes et les mises à jour.
+
+## Q96 à Q105 — Inventaire, provenance et intégrité
+
+**Q96 · SBOM.** Syft a inventorié les images amd64 du benchmark au format SPDX JSON. Les fichiers contiennent [91 entrées pour Next.js](evidence/frontend.spdx.json) et [132 pour Express](evidence/api.spdx.json). Le nombre de composants ne mesure pas le nombre de failles.
+
+**Q97 · Archivage.** Le [workflow de mesure](.github/workflows/evidence.yml) vérifie que les inventaires sont non vides avant leur archivage avec les rapports Trivy. Les copies du dépôt restent disponibles après expiration de l'artefact GitHub.
+
+**Q98 · Release.** Le workflow Harbor prévoit un SBOM par service et par architecture. Les fichiers `reports/*.spdx.json` sont joints à la release après validation. Cette étape dépend de Q84 et Q91.
+
+**Q99 · Signature.** Le [test isolé](scripts/lab.sh) génère une paire de clés temporaire par service. Seule la clé publique est archivée. La signature porte sur le digest de l'index. Ce test local n'utilise pas de journal public. La publication Harbor prévoit une identité GitHub OIDC et la vérification du journal de transparence.
+
+**Q100 · Vérification.** Les deux vérifications réussissent après signature. Le script compare le digest retourné par Cosign à celui construit par Buildx. Pour Harbor, le [vérificateur](scripts/verify.sh) exige le workflow release.yml de main et l'émetteur GitHub, puis vérifie aussi l'attestation.
+
+**Q101 · Provenance.** Buildx a généré la provenance en mode max. Les fichiers [frontend](evidence/frontend/provenance.json) et [API](evidence/api/provenance.json) contiennent la révision et les informations de construction pour chaque plateforme.
+
+**Q102 · SLSA.** Le niveau Build L1 demande une provenance disponible. L2 ajoute une provenance authentifiée produite par une plateforme hébergée et L3 exige notamment un environnement renforcé. La présence de ces fichiers ne démontre pas à elle seule L2 ou L3.
+
+**Q103 · in-toto.** Le sujet d'une attestation désigne l'artefact par digest. Le prédicat SLSA décrit sa construction. La publication prévoit de signer une attestation pour l'index et de la vérifier avant la release.
+
+**Q104 · Refus.** Le vérificateur Harbor refuse une référence sans digest et interrompt la livraison si la signature ou l'attestation échoue. Après téléchargement de l'artefact de publication dans reports, les deux contrôles se rejouent ainsi.
 
 ```bash
 bash scripts/verify.sh "$(cat reports/api.ref)"
 bash scripts/verify.sh "$(cat reports/frontend.ref)"
 ```
 
-Le contrôle négatif crée un index distinct non signé dans unsigned-test. Une erreur réseau ne suffit pas. Le journal de refus doit expliquer l'absence de signature. Aucune release si le contrôle échoue. La provenance relie source, commit et exécution au digest. in-toto définit le format d'attestation. SLSA distingue provenance disponible (Build L1), génération signée par une plateforme hébergée (L2) et environnement renforcé (L3). Cible L1 après vérification effective, sans revendication L2 pour cette attestation produite par le job lui-même.
+**Q105 · Test négatif.** Dans le [registre temporaire](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802103), les deux images ont été refusées avec `no signatures found`, puis acceptées après signature du même digest. Une panne réseau aurait fait échouer l'essai. Ce test couvre la signature locale. La vérification keyless Harbor reste à exécuter.
 
-**État des preuves** — Les commandes et critères ci-dessus ne constituent pas des captures d'exécution. Conserver les sorties vérifiées, sans identifiants, avant remise.
+| Service | Avant signature | Après signature | Index OCI |
+|---|---|---|---|
+| Next.js | [Refus](evidence/frontend/unsigned.txt) | [Digest vérifié](evidence/frontend/verified.json) | [Index](evidence/frontend/index.json) |
+| Express | [Refus](evidence/api/unsigned.txt) | [Digest vérifié](evidence/api/verified.json) | [Index](evidence/api/index.json) |
+
+![Q105 — Rejet avant signature et validation après signature pour les deux images](evidence/cosign.png)

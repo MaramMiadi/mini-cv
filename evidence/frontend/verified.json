@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"localhost:5000/portfolio/frontend"},"image":{"docker-manifest-digest":"sha256:44fb1392f6a832400786852d5e05cb802acef0f4c1106593cbddcd6ddfbfc112"},"type":"cosign container image signature"},"optional":null}]

@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"localhost:5000/portfolio/api"},"image":{"docker-manifest-digest":"sha256:d455f2b0ea3f487de138ff2e853a13063b5b98cdf23c973cfa7c50f4cd26e6ad"},"type":"cosign container image signature"},"optional":null}]
