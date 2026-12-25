@@ -1,0 +1,30 @@
+name: Activity 5 image evidence
+on:
+  push:
+    branches: [act5]
+    paths:
+      - nextjs-cv/**
+      - scripts/measure.sh
+      - .github/workflows/evidence.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+      - name: Compare the original act5 snapshot and this revision
+        run: bash scripts/measure.sh
+      - name: Retain measurements and inventories
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: image-evidence
+          path: reports/
+          if-no-files-found: error
