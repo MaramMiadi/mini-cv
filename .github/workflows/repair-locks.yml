@@ -23,13 +23,16 @@ jobs:
         working-directory: nextjs-cv
         run: |
           npm pkg delete dependencies.tar
-          npm update vite ws semver minimatch cross-spawn --package-lock-only --ignore-scripts --no-audit
-          cd api
-          npm pkg set 'overrides.effect=^3.22.1'
-          npm update vite effect --package-lock-only --ignore-scripts --no-audit
+          npm pkg set 'overrides.vite=^8.3.7' 'overrides.ws=^8.22.3'
+          (cd api && npm pkg set 'overrides.effect=^3.22.1' 'overrides.vite=^8.3.7')
+          for dir in . api; do
+            mv "$dir/package-lock.json" "$RUNNER_TEMP/$(basename "$(realpath "$dir")").original.json"
+            (cd "$dir" && npm install --package-lock-only --ignore-scripts --no-audit)
+          done
       - name: Check both lockfiles
         run: |
           for dir in nextjs-cv nextjs-cv/api; do
+            echo "Checking $dir"
             npm --prefix "$dir" ci --dry-run --ignore-scripts --no-audit >/dev/null
             npm --prefix "$dir" audit --audit-level=high
           done

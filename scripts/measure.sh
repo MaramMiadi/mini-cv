@@ -12,7 +12,7 @@ trivy_image=aquasec/trivy:0.58.2
 docker pull "$trivy_image"
 cache="$tmp/trivy"
 mkdir -p "$cache"
-docker run --rm -v "$cache:/root/.cache/trivy" "$trivy_image" image --download-db-only
+docker run --rm --user "$(id -u):$(id -g)" -e TRIVY_CACHE_DIR=/cache -v "$cache:/cache" "$trivy_image" image --download-db-only
 echo 'service,version,bytes,seconds,total,high_critical' > reports/images.csv
 for service in frontend api; do
   dir=nextjs-cv
@@ -25,9 +25,9 @@ for service in frontend api; do
     docker buildx build --no-cache --load --platform linux/amd64 -t "$tag" "$context"
     duration=$(($(date +%s)-start))
     size=$(docker image inspect --format '{{.Size}}' "$tag")
-    docker image save -o "$tmp/image.tar" "$tag"
+    docker image save "$tag" > "$tmp/image.tar"
     report="reports/$service-$version.json"
-    docker run --rm -v "$cache:/root/.cache/trivy" -v "$tmp/image.tar:/image.tar:ro" "$trivy_image" \
+    docker run --rm --user "$(id -u):$(id -g)" -e TRIVY_CACHE_DIR=/cache -v "$cache:/cache" -v "$tmp/image.tar:/image.tar:ro" "$trivy_image" \
       image --skip-db-update --input /image.tar --scanners vuln --format json > "$report"
     counts=$(jq -er '[.Results[]?.Vulnerabilities[]?] | [length, (map(select(.Severity=="HIGH" or .Severity=="CRITICAL"))|length)] | @csv' "$report")
     echo "$service,$version,$size,$duration,$counts" | tee -a reports/images.csv
