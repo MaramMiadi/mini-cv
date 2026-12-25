@@ -60,7 +60,13 @@ Les révisions diffèrent. Ces résultats ne permettent pas de classer les deux 
 
 ![Q80 — Branche main et approbation obligatoire](evidence/protect-main.png)
 
-**Q81 · Contrôles obligatoires.** L’activation reste à confirmer dans GitHub. Les cinq contrôles visés sont Gitleaks, Semgrep, tests et audit frontend, tests et audit API, puis construction et analyse Docker.
+**Q81 · Contrôles obligatoires.** GitHub a enregistré les cinq contrôles obligatoires sur `main`. La source autorisée pour chacun est GitHub Actions. Les cinq jobs ont réussi sur [la révision 8c73cdc de act5](https://github.com/MaramMiadi/mini-cv/actions/runs/51845965132).
+
+![Q81 — Gitleaks, Semgrep, tests et audits du frontend et de l’API, construction et scan Docker](evidence/required-checks.png)
+
+Sur la [PR nº 10](https://github.com/MaramMiadi/mini-cv/pull/10), GitHub affiche les cinq contrôles comme obligatoires et en attente. La revue requise manque également. Le bouton de fusion est désactivé. Dans cette capture, aucun des cinq jobs n'a encore publié de résultat pour cette PR. Le résultat neutre de CodeQL indique que la configuration était introuvable pour cette exécution.
+
+![Q81 — Fusion bloquée sur la PR nº 10 en attente des contrôles et de la revue](evidence/blocked-pr-10.png)
 
 **Q82 · Conventional Commits.** Un exemple du dépôt est `fix: upgrade jsdom to resolve the parse5 audit finding`. Le préfixe donne la nature de la modification et le reste du message décrit son but.
 
