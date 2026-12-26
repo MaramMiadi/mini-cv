@@ -167,9 +167,13 @@ sudo docker compose config | grep PGDATABASE
 
 ![Q91 — Harbor confirme la création du projet portfolio avec le niveau d’accès Private](evidence/q91-portfolio.webp)
 
-**Publication des images à préparer.** Définir la variable `HARBOR_HOST` et les secrets `HARBOR_USER` et `HARBOR_TOKEN` dans l'environnement GitHub harbor. Le [script de publication](scripts/publish.sh) pousse les tags `sha-<commit>` puis utilise les digests pour les contrôles. Il faut un runner Linux éphémère réservé aux publications de confiance, label harbor, avec CA reconnue, Buildx multiarchitecture, jq, Trivy, Syft et Cosign.
+**Publication des images à préparer.** Le [script de publication](scripts/publish.sh) pousse les tags `sha-<commit>` puis utilise les digests pour les contrôles. Il faut un runner Linux éphémère réservé aux publications de confiance, label harbor, avec CA reconnue, Buildx multiarchitecture, jq, Trivy, Syft et Cosign.
 
-**Q92 · Accès.** Réserver l'administration au responsable du projet. Donner au robot CI la lecture et le push dans portfolio, sans suppression. Le compte destiné au déploiement doit seulement pouvoir tirer les images. Vérifier ces droits sur un dépôt de test et confirmer le refus d'accès anonyme.
+**Q92 · Accès à Harbor depuis GitHub Actions.** Seule la branche `main` peut déployer dans l’environnement GitHub `harbor`. Aucun tag n’est autorisé. Le [workflow de publication](.github/workflows/release.yml) utilise la variable `HARBOR_HOST` (`192.168.199.166:8443`) et les secrets `HARBOR_USER` et `HARBOR_TOKEN` pour se connecter au registre avec le robot du projet `portfolio`.
+
+![Q92 — GitHub limite les déploiements à main et affiche les noms des deux secrets et la variable HARBOR_HOST](evidence/q92-github-harbor.webp)
+
+**Contrôles à effectuer.** Vérifier la connexion du robot CI et ses droits de lecture et de publication sans suppression. Tester le compte de déploiement en lecture seule et vérifier que le registre refuse le téléchargement anonyme d’une image privée.
 
 **Q93 · Scan automatique.** Activer le scan à chaque push dans le projet Harbor. Pour comparer au scan CI, relever le même digest de plateforme, la date des bases, les sévérités et le filtrage des correctifs. Conserver le rapport Harbor et rapprocher les résultats par identifiant CVE et paquet.
 
