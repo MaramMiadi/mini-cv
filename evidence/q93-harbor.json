@@ -1,0 +1,1420 @@
+{
+  "source": "Harbor GUI / portfolio/api / Vulnerabilities",
+  "tag": "scan-auto",
+  "digest": "sha256:d22c2705364ac9a3e96ebb3f105d09214d4f815f965acea3443572ec62e2e6a7",
+  "findings": [
+    {
+      "id": "CVE-2026-137199",
+      "severity": "Critical",
+      "status": "fixed",
+      "package": "cross-spawn",
+      "installed": "7.0.3",
+      "fixedIn": "7.1.0, 6.0.7",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-59873",
+      "severity": "Critical",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.19",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-124747",
+      "severity": "High",
+      "status": "fixed",
+      "package": "busybox",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r34",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140044",
+      "severity": "High",
+      "status": "fixed",
+      "package": "busybox",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r31",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-38754",
+      "severity": "High",
+      "status": "fixed",
+      "package": "busybox",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r32",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-124747",
+      "severity": "High",
+      "status": "fixed",
+      "package": "busybox-binsh",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r34",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140044",
+      "severity": "High",
+      "status": "fixed",
+      "package": "busybox-binsh",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r31",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-38754",
+      "severity": "High",
+      "status": "fixed",
+      "package": "busybox-binsh",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r32",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-107494",
+      "severity": "High",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-124709",
+      "severity": "High",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-14456",
+      "severity": "High",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-45447",
+      "severity": "High",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-124747",
+      "severity": "High",
+      "status": "fixed",
+      "package": "ssl_client",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r34",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140044",
+      "severity": "High",
+      "status": "fixed",
+      "package": "ssl_client",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r31",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-38754",
+      "severity": "High",
+      "status": "fixed",
+      "package": "ssl_client",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r32",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-107494",
+      "severity": "High",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-124709",
+      "severity": "High",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-14456",
+      "severity": "High",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-45447",
+      "severity": "High",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140119",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-85091",
+      "severity": "High",
+      "status": "fixed",
+      "package": "zlib",
+      "installed": "1.3.2-r0",
+      "fixedIn": "1.3.2-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-107891",
+      "severity": "High",
+      "status": "fixed",
+      "package": "musl",
+      "installed": "1.2.5-r23",
+      "fixedIn": "1.2.5-r24",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-107891",
+      "severity": "High",
+      "status": "fixed",
+      "package": "musl-utils",
+      "installed": "1.2.5-r23",
+      "fixedIn": "1.2.5-r24",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-102276",
+      "severity": "High",
+      "status": "fixed",
+      "package": "brace-expansion",
+      "installed": "2.0.1",
+      "fixedIn": "5.0.10, 3.0.7, 2.1.5, 1.1.19",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-102278",
+      "severity": "High",
+      "status": "fixed",
+      "package": "brace-expansion",
+      "installed": "2.0.1",
+      "fixedIn": "5.0.11, 3.0.8, 2.1.6, 1.1.20",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-13149",
+      "severity": "High",
+      "status": "fixed",
+      "package": "brace-expansion",
+      "installed": "2.0.1",
+      "fixedIn": "5.0.7, 1.1.16, 2.1.2",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-14257",
+      "severity": "High",
+      "status": "fixed",
+      "package": "brace-expansion",
+      "installed": "2.0.1",
+      "fixedIn": "5.0.8, 3.0.3, 2.1.3, 1.1.17",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-69152",
+      "severity": "High",
+      "status": "fixed",
+      "package": "brace-expansion",
+      "installed": "2.0.1",
+      "fixedIn": "1.1.18, 2.1.4, 3.0.6, 5.0.9",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140118",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2024-21538",
+      "severity": "High",
+      "status": "fixed",
+      "package": "cross-spawn",
+      "installed": "7.0.3",
+      "fixedIn": "7.0.5, 6.0.6",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-137197",
+      "severity": "High",
+      "status": "fixed",
+      "package": "cross-spawn",
+      "installed": "7.0.3",
+      "fixedIn": "7.1.1, 6.0.8",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-40345",
+      "severity": "High",
+      "status": "fixed",
+      "package": "deepmerge-ts",
+      "installed": "7.1.5",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-121707",
+      "severity": "High",
+      "status": "fixed",
+      "package": "effect",
+      "installed": "3.21.0",
+      "fixedIn": "3.22.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2025-64756",
+      "severity": "High",
+      "status": "fixed",
+      "package": "glob",
+      "installed": "10.4.2",
+      "fixedIn": "11.1.0, 10.5.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-93750",
+      "severity": "High",
+      "status": "fixed",
+      "package": "http-cache-semantics",
+      "installed": "4.1.1",
+      "fixedIn": "4.3.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-69192",
+      "severity": "High",
+      "status": "fixed",
+      "package": "ip-address",
+      "installed": "9.0.5",
+      "fixedIn": "10.3.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-26996",
+      "severity": "High",
+      "status": "fixed",
+      "package": "minimatch",
+      "installed": "9.0.5",
+      "fixedIn": "10.2.1, 9.0.6, 8.0.5, 7.4.7, 6.2.1, 5.1.7, 4.2.4, 3.1.3",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-27903",
+      "severity": "High",
+      "status": "fixed",
+      "package": "minimatch",
+      "installed": "9.0.5",
+      "fixedIn": "10.2.3, 9.0.7, 8.0.6, 7.4.8, 6.2.2, 5.1.8, 4.2.5, 3.1.3",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-27904",
+      "severity": "High",
+      "status": "fixed",
+      "package": "minimatch",
+      "installed": "9.0.5",
+      "fixedIn": "10.2.3, 9.0.7, 8.0.6, 7.4.8, 6.2.2, 5.1.8, 4.2.5, 3.1.4",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-9496",
+      "severity": "High",
+      "status": "fixed",
+      "package": "pacote",
+      "installed": "18.0.6",
+      "fixedIn": "21.5.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-127109",
+      "severity": "High",
+      "status": "affected",
+      "package": "promzard",
+      "installed": "1.0.2",
+      "fixedIn": "",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-48815",
+      "severity": "High",
+      "status": "fixed",
+      "package": "sigstore",
+      "installed": "2.3.1",
+      "fixedIn": "4.1.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140229",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140230",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140231",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140234",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140236",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140238",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140239",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140240",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.2",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140244",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140246",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140247",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "8.0.0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-23745",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.3",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-23950",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.4",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-24842",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.7",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-26960",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.8",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-29786",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.10",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-31802",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.11",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-59874",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.18",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-73566",
+      "severity": "High",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.21",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-38753",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "busybox",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r33",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-38755",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "busybox",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r34",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-38753",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "busybox-binsh",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r33",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-38755",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "busybox-binsh",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r34",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-107496",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-121482",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-18798",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-34182",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-34183",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42764",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-45445",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63072",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63076",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-84786",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-95691",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-95692",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-38753",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "ssl_client",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r33",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-107496",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-38755",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "ssl_client",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r34",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-121482",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-18798",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-34182",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-34183",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42764",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-45445",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63072",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63076",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-84786",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-95691",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-95692",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-4738",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "zlib",
+      "installed": "1.3.2-r0",
+      "fixedIn": "1.4-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-48758",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "@sigstore/core",
+      "installed": "1.1.0",
+      "fixedIn": "3.2.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-102277",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "brace-expansion",
+      "installed": "2.0.1",
+      "fixedIn": "5.0.12, 3.0.9, 2.1.7, 1.1.21",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-33750",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "brace-expansion",
+      "installed": "2.0.1",
+      "fixedIn": "5.0.5, 3.0.2, 2.0.3, 1.1.13",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-118773",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "glob",
+      "installed": "10.4.2",
+      "fixedIn": "14.0.2, 13.0.7",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-101911",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "ip-address",
+      "installed": "9.0.5",
+      "fixedIn": "10.7.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-101912",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "ip-address",
+      "installed": "9.0.5",
+      "fixedIn": "10.7.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-101913",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "ip-address",
+      "installed": "9.0.5",
+      "fixedIn": "10.5.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-111997",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "ip-address",
+      "installed": "9.0.5",
+      "fixedIn": "10.7.4",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42338",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "ip-address",
+      "installed": "9.0.5",
+      "fixedIn": "10.1.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-118764",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "minimatch",
+      "installed": "9.0.5",
+      "fixedIn": "11.0.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-140006",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "minimatch",
+      "installed": "9.0.5",
+      "fixedIn": "11.0.8",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-104844",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "postcss-selector-parser",
+      "installed": "6.1.0",
+      "fixedIn": "7.1.6, 6.1.5",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-144684",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "postcss-selector-parser",
+      "installed": "6.1.0",
+      "fixedIn": "6.1.6, 7.1.8",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-137201",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "semver",
+      "installed": "7.6.2",
+      "fixedIn": "5.7.3, 6.3.2, 7.8.6",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-53655",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.16",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-59871",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.18",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-59875",
+      "severity": "Medium",
+      "status": "fixed",
+      "package": "tar",
+      "installed": "6.2.1",
+      "fixedIn": "7.5.17",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2025-60876",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "busybox",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r34",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2025-60876",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "busybox-binsh",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r34",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-107493",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-120666",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-14457",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-34180",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-34181",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42766",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42767",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42768",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42769",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42770",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-45446",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-54874",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63073",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63074",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63075",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-7383",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-75803",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-84785",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-88822",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-88823",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-9076",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libcrypto3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2025-60876",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "ssl_client",
+      "installed": "1.37.0-r30",
+      "fixedIn": "1.37.0-r34",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-107493",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-120666",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-14457",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-34180",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-34181",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42766",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42767",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42768",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42769",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-42770",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-45446",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-54874",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63073",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63074",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-63075",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-7383",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-75803",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.8-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-84785",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.10-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-88822",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-88823",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.9-r1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-9076",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "libssl3",
+      "installed": "3.5.6-r0",
+      "fixedIn": "3.5.7-r0",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2025-5889",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "brace-expansion",
+      "installed": "2.0.1",
+      "fixedIn": "2.0.2, 1.1.12, 3.0.1, 4.0.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-24001",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "diff",
+      "installed": "5.2.0",
+      "fixedIn": "8.0.3, 5.2.2, 4.0.4, 3.5.1",
+      "allowlisted": "No"
+    },
+    {
+      "id": "CVE-2026-9358",
+      "severity": "Low",
+      "status": "fixed",
+      "package": "postcss-selector-parser",
+      "installed": "6.1.0",
+      "fixedIn": "6.1.3, 7.1.3",
+      "allowlisted": "No"
+    }
+  ]
+}

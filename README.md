@@ -273,7 +273,21 @@ docker push "$REGISTRY/portfolio/api:scan-auto"
 
 Le scan automatique a produit un rapport sans intervention. Les deux rapports Harbor affichent les mêmes totaux pour des digests distincts. Une vulnérabilité reste sans correctif disponible au moment du scan.
 
-**Comparaison avec la CI.** Le [workflow CI](.github/workflows/ci.yml) utilise Trivy `0.58.2` sur `mini-cv-api:ci` avec `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`. Le total Harbor ne permet donc pas de prédire le résultat du contrôle CI. Pour comparer les résultats, il reste à analyser le même digest de plateforme avec les mêmes filtres, à relever la date des bases et à comparer les identifiants CVE par paquet.
+![Q93 — Résultats des scans automatique et manuel dans Harbor](evidence/q93-auto.jpg)
+
+**Comparaison avec la CI.** Le [relevé des 157 lignes de l’onglet Vulnerabilities](evidence/q93-harbor.json) correspond à `portfolio/api:scan-auto`. Le [workflow CI](.github/workflows/ci.yml) utilise Trivy `0.58.2` sur `mini-cv-api:ci` avec `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`.
+
+| Sévérité | Total dans Harbor | Avec correctif | Retenues par le filtre CI |
+| --- | ---: | ---: | ---: |
+| Critical | 2 | 2 | 2 |
+| High | 59 | 58 | 58 |
+| Medium | 48 | 48 | 0 |
+| Low | 48 | 48 | 0 |
+| **Total** | **157** | **156** | **60** |
+
+Sur ce rapport, le filtre de la CI retiendrait 60 alertes et bloquerait la publication. Par exemple, le rapport indique un correctif pour `cross-spawn` en version `7.0.3` (CVE-2026-137199). Il ne propose aucune version corrigée pour `promzard` en version `1.0.2` (CVE-2026-127109). Cette dernière alerte reste visible dans Harbor.
+
+La [mesure CI de Q87](evidence/images.csv) indique zéro alerte pour l’API reconstruite. Le test Harbor part de l’image locale `mini-cv-api:latest`. Les deux mesures ne portent pas sur un digest de plateforme commun vérifié. Pour isoler l’effet du scanner, il faudrait analyser le même manifeste avec les mêmes filtres et relever la date des bases. La commande `node scripts/check-evidence.cjs` vérifie les totaux du tableau à partir du relevé.
 
 **Q94 · Rétention.** Dans le projet `portfolio`, la [règle de rétention Harbor](https://goharbor.io/docs/2.6.0/working-with-projects/working-with-images/create-tag-retention-rules/) doit conserver les dix artefacts les plus récemment publiés **par dépôt**. Dans **Policy → Tag Retention**, sélectionner les dépôts `**`, le critère de publication la plus récente, la valeur `10` et les tags `**`. Laisser la planification manuelle et utiliser uniquement **Dry Run**.
 
