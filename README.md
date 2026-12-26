@@ -97,16 +97,22 @@ Sur la [PR nº 10](https://github.com/MaramMiadi/mini-cv/pull/10), GitHub affich
 
 Le laboratoire précédent valide le fonctionnement avec un registre temporaire. L'installation et les opérations Harbor ci-dessous restent à vérifier sur Ubuntu-Server-26.
 
-**Q90 · Installation.** Vérifier les ressources et les ports avant de préparer l'[installeur officiel Harbor](https://goharbor.io/docs/2.14.0/install-config/run-installer-script/). Contrôler son authenticité puis, dans le dossier extrait, copier le modèle uniquement si aucune configuration n'existe.
+**Q90 · Installation de Harbor 2.16.0.** Sur Ubuntu-Server-26 (x86_64), Cosign a vérifié l’archive amd64 de la [version officielle](https://github.com/goharbor/harbor/releases/tag/v2.16.0). Le résultat `Verified OK` confirme la signature de l’archive. L’installation du service reste à effectuer.
+
+![Q90 — Cosign confirme la signature de l’installeur Harbor 2.16.0](evidence/q90-signature.webp)
+
+Pour reproduire la vérification depuis le dossier contenant l’archive et son fichier Sigstore, puis extraire uniquement si elle réussit, exécuter les commandes suivantes.
 
 ```bash
-df -h / /var/lib
-free -h
-docker version
-docker compose version
-ss -lnt | grep -E ':(80|443) ' || true
-cp -n harbor.yml.tmpl harbor.yml
+FILE=harbor-online-installer-v2.16.0-amd64.tgz
+cosign verify-blob \
+  --bundle "$FILE.sigstore.json" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity 'https://github.com/goharbor/harbor/.github/workflows/publish_release.yml@refs/tags/v2.16.0' \
+  "$FILE" && tar -xzf "$FILE" && cd harbor && cp -n harbor.yml.tmpl harbor.yml
 ```
+
+Contrôler l’espace disponible avec `df -h / /var/lib` et les ports avec `sudo ss -lnt`. Traefik répond déjà sur les ports 80 et 443 de cette VM. Prévoir un port HTTPS libre, par exemple 8443, ainsi qu’un port HTTP libre.
 
 Renseigner le FQDN, les chemins du certificat TLS et de sa clé, les mots de passe et le volume de données hors Git. Une fois ces valeurs vérifiées, lancer `sudo ./install.sh --with-trivy`, vérifier `sudo docker compose ps` puis l'état de l'API HTTPS.
 
