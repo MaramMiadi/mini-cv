@@ -163,7 +163,11 @@ sudo docker compose config | grep PGDATABASE
 
 ![Q90 — Docker Compose charge automatiquement PGDATABASE pour la base registry](evidence/q90-override.webp)
 
-**Q91 · Dépôt privé.** Créer le projet privé `portfolio`. Définir la variable `HARBOR_HOST` et les secrets `HARBOR_USER` et `HARBOR_TOKEN` dans l'environnement GitHub harbor. Le [script de publication](scripts/publish.sh) pousse les tags `sha-<commit>` puis utilise les digests pour les contrôles. Il faut un runner Linux éphémère réservé aux publications de confiance, label harbor, avec CA reconnue, Buildx multiarchitecture, jq, Trivy, Syft et Cosign.
+**Q91 · Projet privé Harbor.** Dans **Projects → New Project**, le projet `portfolio` a été créé en laissant la case **Public** décochée. La colonne **Access Level** indique **Private**. Au moment de la capture, le projet ne contient encore aucun dépôt d’images.
+
+![Q91 — Harbor confirme la création du projet portfolio avec le niveau d’accès Private](evidence/q91-portfolio.webp)
+
+**Publication des images à préparer.** Définir la variable `HARBOR_HOST` et les secrets `HARBOR_USER` et `HARBOR_TOKEN` dans l'environnement GitHub harbor. Le [script de publication](scripts/publish.sh) pousse les tags `sha-<commit>` puis utilise les digests pour les contrôles. Il faut un runner Linux éphémère réservé aux publications de confiance, label harbor, avec CA reconnue, Buildx multiarchitecture, jq, Trivy, Syft et Cosign.
 
 **Q92 · Accès.** Réserver l'administration au responsable du projet. Donner au robot CI la lecture et le push dans portfolio, sans suppression. Le compte destiné au déploiement doit seulement pouvoir tirer les images. Vérifier ces droits sur un dépôt de test et confirmer le refus d'accès anonyme.
 
