@@ -275,9 +275,26 @@ Le scan automatique a produit un rapport sans intervention. Les deux rapports Ha
 
 **Comparaison avec la CI.** Le [workflow CI](.github/workflows/ci.yml) utilise Trivy `0.58.2` sur `mini-cv-api:ci` avec `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`. Le total Harbor ne permet donc pas de prédire le résultat du contrôle CI. Pour comparer les résultats, il reste à analyser le même digest de plateforme avec les mêmes filtres, à relever la date des bases et à comparer les identifiants CVE par paquet.
 
-**Q94 · Rétention.** Simuler la conservation des dix versions les plus récentes de chaque dépôt. Contrôler les versions encore déployées, les signatures et les attestations avant toute activation. Aucune suppression effectuée.
+**Q94 · Rétention.** Dans le projet `portfolio`, la [règle de rétention Harbor](https://goharbor.io/docs/2.6.0/working-with-projects/working-with-images/create-tag-retention-rules/) doit conserver les dix artefacts les plus récemment publiés **par dépôt**. Dans **Policy → Tag Retention**, sélectionner les dépôts `**`, le critère de publication la plus récente, la valeur `10` et les tags `**`. Laisser la planification manuelle et utiliser uniquement **Dry Run**.
 
-**Q95 · Choix du registre.** GHCR simplifie l'accès des workflows GitHub avec des permissions de paquet. Harbor laisse au laboratoire la gestion du stockage, du réseau, des robots, des scans et de la rétention. Ce choix implique d'entretenir TLS, les sauvegardes et les mises à jour.
+Prévision à partir des captures de Q92 et Q93, à confirmer dans le journal de simulation de Harbor.
+
+| Dépôt | Tags observés | Artefacts à conserver | Suppressions prévues |
+| --- | --- | ---: | ---: |
+| `portfolio/api` | `scan-auto`, `scan-test`, `v1` | 3 | 0 |
+| `portfolio/frontend` | `v1` | 1 | 0 |
+
+Chaque dépôt contient moins de dix artefacts. Cette simulation ne teste donc pas le dépassement du seuil. Avant toute exécution réelle, vérifier les digests des versions déployées et des versions de secours, ainsi que leurs signatures et attestations. Plusieurs tags peuvent désigner le même artefact.
+
+**Q95 · Choix du registre.** Pour ce laboratoire, nous retenons Harbor. Le projet privé permet de séparer les droits de publication et de déploiement (Q92) et de consulter les résultats Trivy après chaque push (Q93). La VM doit rester accessible au runner de publication.
+
+| Critère | Harbor sur la VM | [GitHub Container Registry](https://docs.github.com/fr/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions) |
+| --- | --- | --- |
+| Publication | Robot du projet avec Pull et Push | `GITHUB_TOKEN` avec `packages: write` dans le workflow autorisé |
+| Accès réseau | Adresse privée et autorité de certification du laboratoire | `ghcr.io` accessible depuis un runner hébergé par GitHub |
+| Entretien | Gestion locale du stockage, des sauvegardes, de TLS et des mises à jour | Infrastructure du registre gérée par GitHub |
+
+Pour un projet utilisant exclusivement des runners hébergés par GitHub, GHCR éviterait de relier ces runners au réseau privé de la VM.
 
 ## Q96 à Q105 — Inventaire, provenance et intégrité
 
