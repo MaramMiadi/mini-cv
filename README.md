@@ -95,7 +95,7 @@ Sur la [PR nº 10](https://github.com/MaramMiadi/mini-cv/pull/10), GitHub affich
 
 ## Q90 à Q95 — Registre Harbor
 
-Harbor a démarré avec Trivy sur Ubuntu-Server-26. La vérification de l’état des services et les opérations des questions 91 à 95 restent à réaliser.
+Sur Ubuntu-Server-26, les dix conteneurs Harbor sont opérationnels et l’API HTTPS confirme le bon fonctionnement des huit composants contrôlés, dont Trivy.
 
 **Q90 · Installation de Harbor 2.16.0.** Sur Ubuntu-Server-26 (x86_64), Cosign a vérifié l’archive amd64 de la [version officielle](https://github.com/goharbor/harbor/releases/tag/v2.16.0). Le résultat `Verified OK` confirme la signature de l’archive.
 
@@ -114,7 +114,7 @@ cosign verify-blob \
 
 Traefik utilise déjà les ports 80 et 443 de cette VM. Dans `harbor.yml`, le port HTTP est donc fixé à `8082` et le port HTTPS à `8443` pour l’hôte `192.168.199.166`.
 
-**Q90 — Certificat TLS.** L’autorité de certification locale a signé le certificat de Harbor pour l’adresse IP `192.168.199.166` (SAN). Dans `~/harbor-certs`, la commande `openssl verify -CAfile ca.crt harbor.crt` a renvoyé `harbor.crt: OK`. Ce contrôle valide la chaîne de confiance. La connexion HTTPS reste à tester après le démarrage de Harbor.
+**Q90 — Certificat TLS.** L’autorité de certification locale a signé le certificat de Harbor pour l’adresse IP `192.168.199.166` (SAN). Dans `~/harbor-certs`, la commande `openssl verify -CAfile ca.crt harbor.crt` a renvoyé `harbor.crt: OK`. Ce contrôle valide la chaîne de confiance.
 
 ![Q90 - Création du certificat serveur et vérification de sa chaîne avec OpenSSL](evidence/q90-tls.webp)
 
@@ -131,12 +131,37 @@ sudo ls -lh /data/cert/
 
 ![Q90 — L’installeur de Harbor confirme le démarrage des dix conteneurs avec Trivy](evidence/q90-install.webp)
 
-Pour vérifier ensuite l’état des conteneurs et interroger l’API HTTPS avec l’autorité locale, exécuter les commandes suivantes dans le même dossier.
+**Q90 — Correction de la connexion PostgreSQL.** Au premier démarrage, `harbor-core` et `harbor-jobservice` redémarraient en boucle et l’API renvoyait HTTP 502. Core signalait `relation "properties" does not exist` alors que la table existait dans `registry.public`. Le réglage explicite de `PGDATABASE` pour Core a rétabli le service sans réinitialiser la base.
+
+Depuis `~/harbor-install/harbor`, le premier test a utilisé un fichier Compose supplémentaire pour recréer uniquement Core.
+
+```bash
+cat > harbor-db-test.yml <<'EOF'
+services:
+  core:
+    environment:
+      PGDATABASE: registry
+EOF
+sudo docker compose -f docker-compose.yml -f harbor-db-test.yml up -d --no-deps core
+```
+
+**Vérification.** Après le redémarrage, les dix conteneurs affichaient `healthy`. L’appel HTTPS avec le certificat de l’autorité locale a renvoyé le même état pour les huit composants.
 
 ```bash
 sudo docker compose ps -a --format 'table {{.Name}}\t{{.Status}}'
 curl -fsS --cacert "$HOME/harbor-certs/ca.crt" https://192.168.199.166:8443/api/v2.0/health
 ```
+
+![Q90 — État des dix conteneurs et réponse de l’API HTTPS de Harbor](evidence/q90-health.webp)
+
+**Configuration persistante.** La surcharge a été copiée dans `docker-compose.override.yml`. Sans option `-f`, Compose inclut désormais `PGDATABASE: registry` dans la configuration effective.
+
+```bash
+cp --update=none harbor-db-test.yml docker-compose.override.yml
+sudo docker compose config | grep PGDATABASE
+```
+
+![Q90 — Docker Compose charge automatiquement PGDATABASE pour la base registry](evidence/q90-override.webp)
 
 **Q91 · Dépôt privé.** Créer le projet privé `portfolio`. Définir la variable `HARBOR_HOST` et les secrets `HARBOR_USER` et `HARBOR_TOKEN` dans l'environnement GitHub harbor. Le [script de publication](scripts/publish.sh) pousse les tags `sha-<commit>` puis utilise les digests pour les contrôles. Il faut un runner Linux éphémère réservé aux publications de confiance, label harbor, avec CA reconnue, Buildx multiarchitecture, jq, Trivy, Syft et Cosign.
 
