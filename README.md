@@ -173,7 +173,18 @@ sudo docker compose config | grep PGDATABASE
 
 ![Q92 — GitHub limite les déploiements à main et affiche les noms des deux secrets et la variable HARBOR_HOST](evidence/q92-github-harbor.webp)
 
-**Contrôles à effectuer.** Vérifier la connexion du robot CI et ses droits de lecture et de publication sans suppression. Tester le compte de déploiement en lecture seule et vérifier que le registre refuse le téléchargement anonyme d’une image privée.
+**Test manuel depuis Ubuntu Server.** Après installation de la CA dans `/etc/docker/certs.d/192.168.199.166:8443/ca.crt`, Docker a confirmé la connexion du robot avec `Login Succeeded`. Le push de l'image locale a renvoyé le digest `sha256:693f3febb634685196f5c918e83b6256dccf4eb98ec2dc91f1f3a5dfffa6c78b`.
+
+```bash
+REGISTRY=192.168.199.166:8443
+docker login "$REGISTRY" -u 'robot$portfolio+github-actions'
+docker tag mini-cv-api:latest "$REGISTRY/portfolio/api:v1"
+docker push "$REGISTRY/portfolio/api:v1"
+```
+
+![Q92 - Publication de portfolio/api:v1 et digest renvoyé par Harbor](evidence/q92-api-push.webp)
+
+**Contrôles à effectuer.** Tester le workflow GitHub Actions, la lecture par le robot CI et l'absence du droit de suppression. Tester le compte de déploiement en lecture seule et vérifier que le registre refuse le téléchargement anonyme d’une image privée.
 
 **Q93 · Scan automatique.** Activer le scan à chaque push dans le projet Harbor. Pour comparer au scan CI, relever le même digest de plateforme, la date des bases, les sévérités et le filtrage des correctifs. Conserver le rapport Harbor et rapprocher les résultats par identifiant CVE et paquet.
 
