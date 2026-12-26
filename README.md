@@ -195,7 +195,21 @@ Docker a renvoyé le digest `sha256:a100743f00dfb4a67b55edaa8a4a043a5ee8ab2b0bfb
 
 ![Q92 - Projet privé portfolio dans Harbor avec un artefact dans chacun des dépôts frontend et api](evidence/q92-repositories.webp)
 
-**Contrôles à effectuer.** Tester le workflow GitHub Actions, la lecture par le robot CI et l'absence du droit de suppression. Tester le compte de déploiement en lecture seule et vérifier que le registre refuse le téléchargement anonyme d’une image privée.
+**Droits du robot CI.** Dans le projet privé `portfolio`, le robot `robot$portfolio+github-actions` dispose uniquement des droits **Pull** et **Push** sur les dépôts. Harbor ne lui attribue aucun droit de suppression.
+
+![Q92 - Droits Repository du robot CI dans Harbor, Pull et Push uniquement](evidence/q92-robot-permissions.webp)
+
+**Contrôle de lecture.** Avec la session du robot, Docker a retrouvé les deux images `v1` et les mêmes digests que lors de la publication. Les images locales étaient déjà à jour. Pour tester l'accès anonyme sans fermer cette session, nous avons relancé la lecture de l'API avec une configuration Docker vide.
+
+```bash
+docker pull "$REGISTRY/portfolio/api:v1"
+docker pull "$REGISTRY/portfolio/frontend:v1"
+docker --config "$(mktemp -d)" pull "$REGISTRY/portfolio/api:v1"
+```
+
+Harbor a refusé cette dernière requête (`pull access denied`, `no basic auth credentials`).
+
+**Contrôles restants.** Tester le compte de déploiement en lecture seule et la publication depuis GitHub Actions.
 
 **Q93 · Scan automatique.** Activer le scan à chaque push dans le projet Harbor. Pour comparer au scan CI, relever le même digest de plateforme, la date des bases, les sévérités et le filtrage des correctifs. Conserver le rapport Harbor et rapprocher les résultats par identifiant CVE et paquet.
 
