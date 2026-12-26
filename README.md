@@ -254,7 +254,26 @@ sudo docker compose ps jobservice
 
 ![Q93 — Harbor affiche 157 vulnérabilités dont 156 corrigibles pour portfolio/api:scan-test](evidence/q93-scan-result.webp)
 
-**À vérifier.** Publier une nouvelle image et attendre son rapport sans relance manuelle. Pour comparer Harbor et la CI, utiliser le même digest de plateforme, relever la date des bases, les sévérités et les filtres, puis comparer les résultats par identifiant CVE et paquet.
+**Validation du scan automatique.** Nous avons construit une seconde image à partir de la même API en modifiant uniquement une étiquette. Après le push, nous avons actualisé la page des artefacts sans lancer de scan manuel.
+
+```bash
+REGISTRY=192.168.199.166:8443
+docker build -t "$REGISTRY/portfolio/api:scan-auto" - <<'EOF'
+FROM mini-cv-api:latest
+LABEL activity="q93-auto"
+EOF
+docker push "$REGISTRY/portfolio/api:scan-auto"
+```
+
+| Tag | Préfixe du digest affiché | Déclenchement | Vulnérabilités | Avec correctif |
+| --- | --- | --- | ---: | ---: |
+| `scan-auto` | `sha256:d22c2705` | Automatique au push | 157 | 156 |
+| `scan-test` | `sha256:0b269a6d` | Relance manuelle | 157 | 156 |
+| `v1` | `sha256:693f3feb` | Aucun scan | — | — |
+
+Le scan automatique a produit un rapport sans intervention. Les deux rapports Harbor affichent les mêmes totaux pour des digests distincts. Une vulnérabilité reste sans correctif disponible au moment du scan.
+
+**Comparaison avec la CI.** Le [workflow CI](.github/workflows/ci.yml) utilise Trivy `0.58.2` sur `mini-cv-api:ci` avec `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`. Le total Harbor ne permet donc pas de prédire le résultat du contrôle CI. Pour comparer les résultats, il reste à analyser le même digest de plateforme avec les mêmes filtres, à relever la date des bases et à comparer les identifiants CVE par paquet.
 
 **Q94 · Rétention.** Simuler la conservation des dix versions les plus récentes de chaque dépôt. Contrôler les versions encore déployées, les signatures et les attestations avant toute activation. Aucune suppression effectuée.
 
