@@ -209,7 +209,24 @@ docker --config "$(mktemp -d)" pull "$REGISTRY/portfolio/api:v1"
 
 Harbor a refusé cette dernière requête (`pull access denied`, `no basic auth credentials`).
 
-**Contrôles restants.** Tester le compte de déploiement en lecture seule et la publication depuis GitHub Actions.
+**Robot de déploiement en lecture seule.** Harbor accorde uniquement le droit **Pull** au robot `robot$portfolio+deploy`. La lecture de `portfolio/api:v1` a réussi. La publication du même tag a renvoyé le digest existant sans erreur. Ce résultat ne suffisait pas pour conclure que le robot pouvait créer un tag.
+
+![Q92 - Droit Pull uniquement](evidence/q92-deploy-permissions.webp)
+
+![Q92 - Lecture et tentative de publication de v1 avec le même digest](evidence/q92-deploy-v1.webp)
+
+Pour tester une modification du registre, nous avons tenté de publier la même image sous un nouveau tag.
+
+```bash
+docker login "$REGISTRY" -u 'robot$portfolio+deploy'
+docker pull "$REGISTRY/portfolio/api:v1"
+docker tag "$REGISTRY/portfolio/api:v1" "$REGISTRY/portfolio/api:deploy-test"
+docker push "$REGISTRY/portfolio/api:deploy-test"
+```
+
+Harbor a refusé la publication de `deploy-test` avec le message `unauthorized to access repository: portfolio/api, action: push`. Le robot peut lire l'image, mais il ne peut pas publier ce nouveau tag.
+
+**Contrôle restant.** Tester la publication depuis GitHub Actions sur `main`.
 
 **Q93 · Scan automatique.** Activer le scan à chaque push dans le projet Harbor. Pour comparer au scan CI, relever le même digest de plateforme, la date des bases, les sévérités et le filtrage des correctifs. Conserver le rapport Harbor et rapprocher les résultats par identifiant CVE et paquet.
 
