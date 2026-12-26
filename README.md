@@ -184,6 +184,17 @@ docker push "$REGISTRY/portfolio/api:v1"
 
 ![Q92 - Publication de portfolio/api:v1 et digest renvoyé par Harbor](evidence/q92-api-push.webp)
 
+**Publication du frontend.** Depuis la même VM, le robot a publié la seconde image dans le projet privé `portfolio`.
+
+```bash
+docker tag mini-cv-frontend:latest "$REGISTRY/portfolio/frontend:v1"
+docker push "$REGISTRY/portfolio/frontend:v1"
+```
+
+Docker a renvoyé le digest `sha256:a100743f00dfb4a67b55edaa8a4a043a5ee8ab2b0bfb2daa9c6547caa5abaa6d`. Harbor affiche un artefact par dépôt. Au moment de la capture, les deux compteurs de téléchargement sont encore à zéro.
+
+![Q92 - Projet privé portfolio dans Harbor avec un artefact dans chacun des dépôts frontend et api](evidence/q92-repositories.webp)
+
 **Contrôles à effectuer.** Tester le workflow GitHub Actions, la lecture par le robot CI et l'absence du droit de suppression. Tester le compte de déploiement en lecture seule et vérifier que le registre refuse le téléchargement anonyme d’une image privée.
 
 **Q93 · Scan automatique.** Activer le scan à chaque push dans le projet Harbor. Pour comparer au scan CI, relever le même digest de plateforme, la date des bases, les sévérités et le filtrage des correctifs. Conserver le rapport Harbor et rapprocher les résultats par identifiant CVE et paquet.
