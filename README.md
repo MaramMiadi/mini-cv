@@ -289,14 +289,16 @@ Sur ce rapport, le filtre de la CI retiendrait 60 alertes et bloquerait la publi
 
 La [mesure CI de Q87](evidence/images.csv) indique zéro alerte pour l’API reconstruite. Le test Harbor part de l’image locale `mini-cv-api:latest`. Les deux mesures ne portent pas sur un digest de plateforme commun vérifié. Pour isoler l’effet du scanner, il faudrait analyser le même manifeste avec les mêmes filtres et relever la date des bases. La commande `node scripts/check-evidence.cjs` vérifie les totaux du tableau à partir du relevé.
 
-**Q94 · Rétention.** Dans le projet `portfolio`, la [règle de rétention Harbor](https://goharbor.io/docs/2.6.0/working-with-projects/working-with-images/create-tag-retention-rules/) doit conserver les dix artefacts les plus récemment publiés **par dépôt**. Dans **Policy → Tag Retention**, sélectionner les dépôts `**`, le critère de publication la plus récente, la valeur `10` et les tags `**`. Laisser la planification manuelle et utiliser uniquement **Dry Run**.
+**Q94 · Rétention.** Dans **Policy → Tag Retention** du projet `portfolio`, nous avons configuré une [règle de rétention Harbor](https://goharbor.io/docs/2.6.0/working-with-projects/working-with-images/create-tag-retention-rules/) qui conserve les dix artefacts les plus récemment publiés **par dépôt**. Les motifs `**` couvrent tous les dépôts et tags. Les artefacts sans tag sont inclus.
 
-Prévision à partir des captures de Q92 et Q93, à confirmer dans le journal de simulation de Harbor.
+La simulation manuelle nº 8 du 26 décembre 2026 a réussi pour les deux dépôts. Harbor indique **Dry Run = Yes** et **Schedule = None**. Aucun nettoyage réel n’a été exécuté ni planifié.
 
-| Dépôt | Tags observés | Artefacts à conserver | Suppressions prévues |
+| Dépôt | Tags observés | Conservés / total | Suppressions prévues |
 | --- | --- | ---: | ---: |
-| `portfolio/api` | `scan-auto`, `scan-test`, `v1` | 3 | 0 |
-| `portfolio/frontend` | `v1` | 1 | 0 |
+| `portfolio/api` | `scan-auto`, `scan-test`, `v1` | 3/3 | 0 |
+| `portfolio/frontend` | `v1` | 1/1 | 0 |
+
+![Q94 — Simulation nº 8 réussie, 3/3 pour api et 1/1 pour frontend](evidence/q94-dry-run.jpg)
 
 Chaque dépôt contient moins de dix artefacts. Cette simulation ne teste donc pas le dépassement du seuil. Avant toute exécution réelle, vérifier les digests des versions déployées et des versions de secours, ainsi que leurs signatures et attestations. Plusieurs tags peuvent désigner le même artefact.
 
