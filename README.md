@@ -167,7 +167,9 @@ sudo docker compose config | grep PGDATABASE
 
 ![Q91 — Harbor confirme la création du projet portfolio avec le niveau d’accès Private](evidence/q91-portfolio.webp)
 
-**Publication des images à préparer.** Le [script de publication](scripts/publish.sh) pousse les tags `sha-<commit>` puis utilise les digests pour les contrôles. Il faut un runner Linux éphémère réservé aux publications de confiance, label harbor, avec CA reconnue, Buildx multiarchitecture, jq, Trivy, Syft et Cosign.
+**Publication depuis GitHub Actions.** Le 26 décembre 2026, la page **Settings → Actions → Runners** du dépôt indiquait qu’aucun runner n’était configuré. Les tests Q92 et Q93 ont été effectués depuis la VM. Le job de publication attend un runner portant les labels `self-hosted`, `linux` et `harbor`, capable de joindre le registre privé. Le workflow de livraison est limité à `main`.
+
+Pour cette livraison, prévoir un runner éphémère isolé des contributions externes, avec la CA reconnue par Docker et BuildKit, Buildx multiarchitecture, jq, Trivy, Syft et Cosign. Le [script de publication](scripts/publish.sh) utilise les tags `sha-<commit>` puis les digests pour les contrôles. Les essais locaux de signature décrits plus bas ne valident pas la publication OIDC depuis GitHub.
 
 **Q92 · Accès à Harbor depuis GitHub Actions.** Seule la branche `main` peut déployer dans l’environnement GitHub `harbor`. Aucun tag n’est autorisé. Le [workflow de publication](.github/workflows/release.yml) utilise la variable `HARBOR_HOST` (`192.168.199.166:8443`) et les secrets `HARBOR_USER` et `HARBOR_TOKEN` pour se connecter au registre avec le robot du projet `portfolio`.
 
