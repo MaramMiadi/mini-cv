@@ -95,9 +95,9 @@ Sur la [PR nº 10](https://github.com/MaramMiadi/mini-cv/pull/10), GitHub affich
 
 ## Q90 à Q95 — Registre Harbor
 
-Le laboratoire précédent valide le fonctionnement avec un registre temporaire. L'installation et les opérations Harbor ci-dessous restent à vérifier sur Ubuntu-Server-26.
+Harbor a démarré avec Trivy sur Ubuntu-Server-26. La vérification de l’état des services et les opérations des questions 91 à 95 restent à réaliser.
 
-**Q90 · Installation de Harbor 2.16.0.** Sur Ubuntu-Server-26 (x86_64), Cosign a vérifié l’archive amd64 de la [version officielle](https://github.com/goharbor/harbor/releases/tag/v2.16.0). Le résultat `Verified OK` confirme la signature de l’archive. L’installation du service reste à effectuer.
+**Q90 · Installation de Harbor 2.16.0.** Sur Ubuntu-Server-26 (x86_64), Cosign a vérifié l’archive amd64 de la [version officielle](https://github.com/goharbor/harbor/releases/tag/v2.16.0). Le résultat `Verified OK` confirme la signature de l’archive.
 
 ![Q90 — Cosign confirme la signature de l’installeur Harbor 2.16.0](evidence/q90-signature.webp)
 
@@ -112,7 +112,7 @@ cosign verify-blob \
   "$FILE" && tar -xzf "$FILE" && cd harbor && cp --update=none harbor.yml.tmpl harbor.yml
 ```
 
-Contrôler l’espace disponible avec `df -h / /var/lib` et les ports avec `sudo ss -lnt`. Traefik répond déjà sur les ports 80 et 443 de cette VM. Prévoir un port HTTPS libre, par exemple 8443, ainsi qu’un port HTTP libre.
+Traefik utilise déjà les ports 80 et 443 de cette VM. Dans `harbor.yml`, le port HTTP est donc fixé à `8082` et le port HTTPS à `8443` pour l’hôte `192.168.199.166`.
 
 **Q90 — Certificat TLS.** L’autorité de certification locale a signé le certificat de Harbor pour l’adresse IP `192.168.199.166` (SAN). Dans `~/harbor-certs`, la commande `openssl verify -CAfile ca.crt harbor.crt` a renvoyé `harbor.crt: OK`. Ce contrôle valide la chaîne de confiance. La connexion HTTPS reste à tester après le démarrage de Harbor.
 
@@ -127,7 +127,16 @@ sudo install -m 600 harbor.key /data/cert/
 sudo ls -lh /data/cert/
 ```
 
-Dans `harbor.yml`, renseigner l’adresse IP de la VM, les chemins du certificat TLS et de sa clé, les mots de passe et le volume de données hors Git. Une fois ces valeurs vérifiées, lancer `sudo ./install.sh --with-trivy`, vérifier `sudo docker compose ps` puis l'état de l'API HTTPS.
+**Q90 — Démarrage avec Trivy.** Le fichier `harbor.yml` utilise les chemins ci-dessus pour le certificat et la clé. Les mots de passe de l’administrateur et de la base de données restent hors Git. Depuis `~/harbor-install/harbor`, la commande `sudo ./install.sh --with-trivy` a démarré les dix conteneurs, dont `trivy-adapter`.
+
+![Q90 — L’installeur de Harbor confirme le démarrage des dix conteneurs avec Trivy](evidence/q90-install.webp)
+
+Pour vérifier ensuite l’état des conteneurs et interroger l’API HTTPS avec l’autorité locale, exécuter les commandes suivantes dans le même dossier.
+
+```bash
+sudo docker compose ps -a --format 'table {{.Name}}\t{{.Status}}'
+curl -fsS --cacert "$HOME/harbor-certs/ca.crt" https://192.168.199.166:8443/api/v2.0/health
+```
 
 **Q91 · Dépôt privé.** Créer le projet privé `portfolio`. Définir la variable `HARBOR_HOST` et les secrets `HARBOR_USER` et `HARBOR_TOKEN` dans l'environnement GitHub harbor. Le [script de publication](scripts/publish.sh) pousse les tags `sha-<commit>` puis utilise les digests pour les contrôles. Il faut un runner Linux éphémère réservé aux publications de confiance, label harbor, avec CA reconnue, Buildx multiarchitecture, jq, Trivy, Syft et Cosign.
 
