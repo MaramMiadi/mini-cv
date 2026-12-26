@@ -228,7 +228,11 @@ Harbor a refusé la publication de `deploy-test` avec le message `unauthorized t
 
 **Contrôle restant.** Tester la publication depuis GitHub Actions sur `main`.
 
-**Q93 · Scan automatique.** Activer le scan à chaque push dans le projet Harbor. Pour comparer au scan CI, relever le même digest de plateforme, la date des bases, les sévérités et le filtrage des correctifs. Conserver le rapport Harbor et rapprocher les résultats par identifiant CVE et paquet.
+**Q93 · Scan automatique.** Dans le projet `portfolio`, nous avons activé **Automatically scan images on push** dans **Configuration**. Les images `v1` ont été publiées avant cette activation.
+
+![Q93 - Option de scan automatique cochée dans Harbor](evidence/q93-scan-on-push.webp)
+
+**Vérification restante.** Publier une image de test et relever le résultat du scan automatique dans Harbor. Pour comparer au scan CI, relever le même digest de plateforme, la date des bases, les sévérités et le filtrage des correctifs. Conserver le rapport Harbor et rapprocher les résultats par identifiant CVE et paquet.
 
 **Q94 · Rétention.** Simuler la conservation des dix versions les plus récentes de chaque dépôt. Contrôler les versions encore déployées, les signatures et les attestations avant toute activation. Aucune suppression effectuée.
 
