@@ -109,12 +109,25 @@ cosign verify-blob \
   --bundle "$FILE.sigstore.json" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity 'https://github.com/goharbor/harbor/.github/workflows/publish_release.yml@refs/tags/v2.16.0' \
-  "$FILE" && tar -xzf "$FILE" && cd harbor && cp -n harbor.yml.tmpl harbor.yml
+  "$FILE" && tar -xzf "$FILE" && cd harbor && cp --update=none harbor.yml.tmpl harbor.yml
 ```
 
 Contrôler l’espace disponible avec `df -h / /var/lib` et les ports avec `sudo ss -lnt`. Traefik répond déjà sur les ports 80 et 443 de cette VM. Prévoir un port HTTPS libre, par exemple 8443, ainsi qu’un port HTTP libre.
 
-Renseigner le FQDN, les chemins du certificat TLS et de sa clé, les mots de passe et le volume de données hors Git. Une fois ces valeurs vérifiées, lancer `sudo ./install.sh --with-trivy`, vérifier `sudo docker compose ps` puis l'état de l'API HTTPS.
+**Q90 — Certificat TLS.** L’autorité de certification locale a signé le certificat de Harbor pour l’adresse IP `192.168.199.166` (SAN). Dans `~/harbor-certs`, la commande `openssl verify -CAfile ca.crt harbor.crt` a renvoyé `harbor.crt: OK`. Ce contrôle valide la chaîne de confiance. La connexion HTTPS reste à tester après le démarrage de Harbor.
+
+![Q90 - Création du certificat serveur et vérification de sa chaîne avec OpenSSL](evidence/q90-tls.webp)
+
+Le certificat et la clé privée appartiennent à root sur la VM. Seul root peut lire la clé. Les fichiers de clés restent hors du dépôt.
+
+```bash
+sudo mkdir -p /data/cert
+sudo install -m 644 harbor.crt /data/cert/
+sudo install -m 600 harbor.key /data/cert/
+sudo ls -lh /data/cert/
+```
+
+Dans `harbor.yml`, renseigner l’adresse IP de la VM, les chemins du certificat TLS et de sa clé, les mots de passe et le volume de données hors Git. Une fois ces valeurs vérifiées, lancer `sudo ./install.sh --with-trivy`, vérifier `sudo docker compose ps` puis l'état de l'API HTTPS.
 
 **Q91 · Dépôt privé.** Créer le projet privé `portfolio`. Définir la variable `HARBOR_HOST` et les secrets `HARBOR_USER` et `HARBOR_TOKEN` dans l'environnement GitHub harbor. Le [script de publication](scripts/publish.sh) pousse les tags `sha-<commit>` puis utilise les digests pour les contrôles. Il faut un runner Linux éphémère réservé aux publications de confiance, label harbor, avec CA reconnue, Buildx multiarchitecture, jq, Trivy, Syft et Cosign.
 
