@@ -232,7 +232,29 @@ Harbor a refusé la publication de `deploy-test` avec le message `unauthorized t
 
 ![Q93 - Option de scan automatique cochée dans Harbor](evidence/q93-scan-on-push.webp)
 
-**Vérification restante.** Publier une image de test et relever le résultat du scan automatique dans Harbor. Pour comparer au scan CI, relever le même digest de plateforme, la date des bases, les sévérités et le filtrage des correctifs. Conserver le rapport Harbor et rapprocher les résultats par identifiant CVE et paquet.
+**Déclenchement et diagnostic.** Après la publication de `portfolio/api:scan-test`, Harbor a affiché `Scanning`. Le journal de `jobservice` a ensuite signalé `relation "scan_report" does not exist (SQLSTATE 42P01)`. La table existait dans la base `registry`. Nous avons étendu la correction de Q90 à `jobservice` dans `docker-compose.override.yml`.
+
+```yaml
+services:
+  core:
+    environment:
+      PGDATABASE: registry
+  jobservice:
+    environment:
+      PGDATABASE: registry
+```
+
+```bash
+cd ~/harbor-install/harbor
+sudo docker compose config -q && sudo docker compose up -d --no-deps jobservice
+sudo docker compose ps jobservice
+```
+
+**Résultat de la relance manuelle.** Une fois `jobservice` revenu à l’état `healthy`, nous avons sélectionné `scan-test` puis **Scan Vulnerability**. Trivy a signalé **157 vulnérabilités**, dont **156 avec un correctif disponible**. Le tag `v1` reste marqué `Not Scanned`.
+
+![Q93 — Harbor affiche 157 vulnérabilités dont 156 corrigibles pour portfolio/api:scan-test](evidence/q93-scan-result.webp)
+
+**À vérifier.** Publier une nouvelle image et attendre son rapport sans relance manuelle. Pour comparer Harbor et la CI, utiliser le même digest de plateforme, relever la date des bases, les sévérités et les filtres, puis comparer les résultats par identifiant CVE et paquet.
 
 **Q94 · Rétention.** Simuler la conservation des dix versions les plus récentes de chaque dépôt. Contrôler les versions encore déployées, les signatures et les attestations avant toute activation. Aucune suppression effectuée.
 
