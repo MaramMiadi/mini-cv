@@ -93,6 +93,20 @@ Sur la [PR nº 10](https://github.com/MaramMiadi/mini-cv/pull/10), GitHub affich
 
 **Q89 · Multiarchitecture.** Le [laboratoire](.github/workflows/lab.yml) utilise QEMU et Buildx avec `--platform linux/amd64,linux/arm64`. Le script vérifie la présence des deux plateformes dans chaque index OCI. Les sorties de `docker buildx imagetools inspect` sont conservées pour [Next.js](evidence/frontend/inspect.txt) et [Express](evidence/api/inspect.txt). Les entrées supplémentaires de type attestation décrivent la construction. Le registre localhost disparaît avec le runner.
 
+### Vérification sur le runner Ubuntu
+
+Sur la VM du runner, le constructeur `harbor-builder` a produit une archive OCI de 7,6 Mio à partir d’une image de test Alpine 3.22. Le fichier `index.json` pointe vers un second index qui décrit les plateformes. Cet essai vérifie la construction locale avant publication dans Harbor.
+
+![Q89 — Export des manifestes et de l’archive multiarch.tar](evidence/q89-multiarch-build.webp)
+
+```bash
+DIGEST=$(tar -xOf multiarch.tar index.json | jq -r '.manifests[0].digest' | cut -d: -f2)
+tar -xOf multiarch.tar "blobs/sha256/$DIGEST" |
+  jq -r '.manifests[] | select(.platform.os=="linux") | "\(.platform.os)/\(.platform.architecture)"'
+```
+
+![Q89 — Deux plateformes dans l’archive locale, linux/amd64 et linux/arm64](evidence/q89-architectures.webp)
+
 ## Q90 à Q95 — Registre Harbor
 
 Sur Ubuntu-Server-26, les dix conteneurs Harbor sont opérationnels et l’API HTTPS confirme le bon fonctionnement des huit composants contrôlés, dont Trivy.
@@ -333,6 +347,10 @@ jq '.subject, .predicateType' api-amd64.intoto.json
 La clé publique incluse permet de vérifier la cohérence des fichiers. L’identité du producteur doit être vérifiée séparément. La livraison sur `main` utilise pour cela l’identité OIDC du workflow.
 
 **Q96 · SBOM.** Syft a inventorié les images amd64 du benchmark au format SPDX JSON. Les fichiers contiennent [91 entrées pour Next.js](evidence/frontend.spdx.json) et [132 pour Express](evidence/api.spdx.json). Le nombre de composants ne mesure pas le nombre de failles.
+
+**Essai sur Alpine 3.22.** Sur le runner, Syft a recensé 16 paquets et le fichier SPDX contient 17 entrées. Le proxy a bloqué la recherche de mise à jour de Syft. La seconde exécution avec `SYFT_CHECK_FOR_APP_UPDATE=false` a confirmé les 17 entrées. Les alertes Trivy de cette capture concernent Alpine.
+
+![Q96 — Scan Trivy et inventaire Syft de l’image de test Alpine](evidence/q96-alpine.webp)
 
 **Q97 · Archivage.** Le [workflow de mesure](.github/workflows/evidence.yml) vérifie que les inventaires sont non vides avant leur archivage avec les rapports Trivy. Les copies du dépôt restent disponibles après expiration de l'artefact GitHub.
 
