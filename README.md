@@ -72,7 +72,11 @@ Sur la [PR nº 10](https://github.com/MaramMiadi/mini-cv/pull/10), GitHub affich
 
 **Q83 · SemVer.** À partir de 1.2.3, une correction `fix` donne 1.2.4, une fonctionnalité compatible `feat` donne 1.3.0 et une rupture signalée par `BREAKING CHANGE` donne 2.0.0. Un changement documentaire seul ne déclenche normalement aucune version.
 
-**Q84 · Publication automatisée.** Le [workflow de livraison](.github/workflows/release.yml) attend les contrôles de main et la validation des images Harbor. [semantic-release](release.config.cjs) analyse les commits, génère le journal et joint CHANGELOG.md, les SBOM et les références vérifiées à la release. Aucune publication de cette révision sur main n'est attestée ici.
+**Q84 · Publication automatisée.** Le [workflow de livraison](.github/workflows/release.yml) attend les contrôles de main et la validation des images Harbor. [semantic-release](release.config.cjs) analyse les commits, génère le journal et joint CHANGELOG.md, les SBOM et les références vérifiées à la release. Le 27 décembre 2026, les sept jobs de [la livraison](https://github.com/MaramMiadi/mini-cv/actions/runs/52162979927) ont réussi sur `main`. Le tag [v1.0.0](https://github.com/MaramMiadi/mini-cv/releases/tag/v1.0.0) pointe vers [3490b1a](https://github.com/MaramMiadi/mini-cv/commit/3490b1a3e0042c828fbc7d998dbc5599609db076). La version contient le [journal des changements](https://github.com/MaramMiadi/mini-cv/releases/download/v1.0.0/CHANGELOG.md), quatre inventaires SPDX et deux références Harbor (Q98).
+
+La [PR nº 22](https://github.com/MaramMiadi/mini-cv/pull/22) a corrigé la lecture du digest. Les douze contrôles étaient au vert mais la revue bloquait encore la fusion. Pour ce projet individuel, le nombre d’approbations exigées a été abaissé à zéro le temps de la fusion, puis rétabli à un. Les contrôles automatiques sont restés obligatoires.
+
+![PR nº 22 — Douze contrôles réussis avant la fusion, revue encore requise](evidence/pr22-checks.webp)
 
 ## Q85 à Q89 — Construction et mesures
 
@@ -130,7 +134,7 @@ Chaque conteneur a exécuté `cat /architecture.txt`. Ce fichier contient le ré
 
 ### Préparation de la livraison depuis le runner
 
-Le 27 décembre, le runner éphémère `harbor-runner` a été enregistré avec le label `harbor`. Les essais manuels ci-dessus ont utilisé la VM Ubuntu 24.04 imbriquée, avec Trivy 0.77.0, Syft 1.58.0 et Cosign 3.1.7. La publication automatisée des deux services reste à valider après revue de la branche.
+Le 27 décembre, le runner éphémère `harbor-runner` a été enregistré avec le label `harbor`. Les essais manuels ci-dessus ont utilisé la VM Ubuntu 24.04 imbriquée, avec Trivy 0.77.0, Syft 1.58.0 et Cosign 3.1.7. Le [job de publication](https://github.com/MaramMiadi/mini-cv/actions/runs/52162979927/job/161301035273) a publié les deux services. Le runner éphémère a ensuite supprimé son inscription.
 
 Le job de livraison réutilise `harbor-builder` via `BUILDX_CONFIG` et réserve un répertoire Docker temporaire aux identifiants du robot. Il vérifie le constructeur et l’état de Harbor avant la connexion. Dans cette VM, les commandes de construction utilisent le réseau de la VM pour atteindre le proxy SSH local sur le port 3128. Réserver cette configuration aux sources approuvées sur `main`. Garder les tunnels actifs et vérifier l’accès à Alpine, npm, Prisma et Google Fonts avant le lancement. Le test Alpine de Q89 ne télécharge aucune dépendance applicative.
 
@@ -269,7 +273,7 @@ docker push "$REGISTRY/portfolio/api:deploy-test"
 
 Harbor a refusé la publication de `deploy-test` avec le message `unauthorized to access repository: portfolio/api, action: push`. Le robot peut lire l'image, mais il ne peut pas publier ce nouveau tag.
 
-**Contrôle restant.** Tester la publication depuis GitHub Actions sur `main`.
+**Résultat.** Le robot de publication a pu se connecter depuis GitHub Actions sur `main` et publier les deux index OCI dans le projet privé `portfolio` (Q98).
 
 **Q93 · Scan automatique.** Dans le projet `portfolio`, nous avons activé **Automatically scan images on push** dans **Configuration**. Les images `v1` ont été publiées avant cette activation.
 
@@ -381,9 +385,16 @@ La clé publique incluse permet de vérifier la cohérence des fichiers. L’ide
 
 **Q97 · Archivage.** Le [workflow de mesure](.github/workflows/evidence.yml) vérifie que les inventaires sont non vides avant leur archivage avec les rapports Trivy. Les copies du dépôt restent disponibles après expiration de l'artefact GitHub.
 
-**Q98 · Release.** Le workflow Harbor prévoit un SBOM par service et par architecture. Les fichiers `reports/*.spdx.json` sont joints à la release après validation. Cette étape dépend de Q84 et Q91.
+**Q98 · Release.** Chaque cellule d’architecture indique le nombre d’entrées du tableau `packages` dans le fichier SPDX de la version v1.0.0. Les fichiers `.ref` désignent les index signés dans Harbor.
 
-**Q99 · Signature.** Le [test isolé](scripts/lab.sh) génère une paire de clés temporaire par service. Seule la clé publique est archivée. La signature porte sur le digest de l'index. Ce test local n'utilise pas de journal public. La publication Harbor prévoit une identité GitHub OIDC et la vérification du journal de transparence.
+| Service | Linux AMD64 | Linux ARM64 | Référence |
+|---|---:|---:|---|
+| Next.js | [91](https://github.com/MaramMiadi/mini-cv/releases/download/v1.0.0/frontend-amd64.spdx.json) | [91](https://github.com/MaramMiadi/mini-cv/releases/download/v1.0.0/frontend-arm64.spdx.json) | [frontend.ref](https://github.com/MaramMiadi/mini-cv/releases/download/v1.0.0/frontend.ref) |
+| Express | [132](https://github.com/MaramMiadi/mini-cv/releases/download/v1.0.0/api-amd64.spdx.json) | [132](https://github.com/MaramMiadi/mini-cv/releases/download/v1.0.0/api-arm64.spdx.json) | [api.ref](https://github.com/MaramMiadi/mini-cv/releases/download/v1.0.0/api.ref) |
+
+Les rapports Trivy, les inspections et les résultats de vérification sont regroupés dans l’[artefact supply-chain](https://github.com/MaramMiadi/mini-cv/actions/runs/52162979927/artifacts/17997397599).
+
+**Q99 · Signature.** Le [test isolé](scripts/lab.sh) génère une paire de clés temporaire par service. Seule la clé publique est archivée. La signature porte sur le digest de l'index. Ce test local n'utilise pas de journal public. Pour v1.0.0, Cosign a signé les deux index Harbor sans clé persistante avec l’identité OIDC du workflow GitHub.
 
 **Q100 · Vérification.** Les deux vérifications réussissent après signature. Le script compare le digest retourné par Cosign à celui construit par Buildx. Pour Harbor, le [vérificateur](scripts/verify.sh) exige le workflow release.yml de main et l'émetteur GitHub, puis vérifie aussi l'attestation.
 
@@ -391,7 +402,7 @@ La clé publique incluse permet de vérifier la cohérence des fichiers. L’ide
 
 **Q102 · SLSA.** Le niveau Build L1 demande une provenance disponible. L2 ajoute une provenance authentifiée produite par une plateforme hébergée et L3 exige notamment un environnement renforcé. La présence de ces fichiers ne démontre pas à elle seule L2 ou L3.
 
-**Q103 · in-toto.** Le sujet d'une attestation désigne l'artefact par digest. Le prédicat SLSA décrit sa construction. La publication prévoit de signer une attestation pour l'index et de la vérifier avant la release.
+**Q103 · in-toto.** Le sujet d'une attestation désigne l'artefact par digest. Le prédicat SLSA décrit sa construction. Le job de publication a signé et vérifié une attestation SLSA pour chaque index avant la création de v1.0.0.
 
 **Q104 · Refus.** Le vérificateur Harbor refuse une référence sans digest et interrompt la livraison si la signature ou l'attestation échoue. Après téléchargement de l'artefact de publication dans reports, les deux contrôles se rejouent ainsi.
 
@@ -400,7 +411,7 @@ bash scripts/verify.sh "$(cat reports/api.ref)"
 bash scripts/verify.sh "$(cat reports/frontend.ref)"
 ```
 
-**Q105 · Test négatif.** Dans le [registre temporaire](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802103), les deux images ont été refusées avec `no signatures found`, puis acceptées après signature du même digest. Une panne réseau aurait fait échouer l'essai. Ce test couvre la signature locale. La vérification keyless Harbor reste à exécuter.
+**Q105 · Test négatif.** Dans le [registre temporaire](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802103), les deux images ont été refusées avec `no signatures found`, puis acceptées après signature du même digest. Une panne réseau aurait fait échouer l'essai. Ce test couvre la signature locale. Sur Harbor, le test utilise un index témoin distinct pour chaque service.
 
 | Service | Avant signature | Après signature | Index OCI |
 |---|---|---|---|
@@ -409,4 +420,4 @@ bash scripts/verify.sh "$(cat reports/frontend.ref)"
 
 ![Q105 — Rejet avant signature et validation après signature pour les deux images](evidence/cosign.png)
 
-Lors du [troisième essai sur Harbor](https://github.com/MaramMiadi/mini-cv/actions/runs/52154714410/job/161291872987), Buildx a renvoyé le rapport complet au lieu du digest. Cosign a donc rejeté une référence mal formée avant de vérifier la signature. Le [script de publication](scripts/publish.sh) extrait désormais le champ `Digest:` de l’index et exige une seule valeur `sha256:` suivie de 64 caractères hexadécimaux. Il faut relancer le workflow sur le commit corrigé pour valider ce test.
+Lors du [troisième essai sur Harbor](https://github.com/MaramMiadi/mini-cv/actions/runs/52154714410/job/161291872987), Buildx a renvoyé le rapport complet au lieu du digest. Cosign a donc rejeté une référence mal formée avant de vérifier la signature. Le [script de publication](scripts/publish.sh) extrait désormais le champ `Digest:` de l’index et exige une seule valeur `sha256:` suivie de 64 caractères hexadécimaux. Le [job corrigé](https://github.com/MaramMiadi/mini-cv/actions/runs/52162979927/job/161301035273) a confirmé le refus des témoins non signés, puis validé les signatures et attestations des deux images de livraison.
