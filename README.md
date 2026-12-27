@@ -314,7 +314,23 @@ Chaque dépôt contient moins de dix artefacts. Cette simulation ne teste donc p
 
 Pour un projet utilisant exclusivement des runners hébergés par GitHub, GHCR éviterait de relier ces runners au réseau privé de la VM.
 
-## Q96 à Q105 — Inventaire, provenance et intégrité
+## Q96 à Q105 - Inventaire, provenance et intégrité
+
+### Rejouer les contrôles sur les quatre images
+
+Le [laboratoire GitHub Actions](.github/workflows/lab.yml) travaille dans un registre temporaire. Pour chaque service, il résout les deux digests de plateforme, produit les inventaires SPDX et conserve la provenance BuildKit dans des déclarations in-toto signées avec Cosign. Le test modifie ensuite le digest du sujet et exige un refus. Le job `preview` télécharge les deux archives, vérifie les signatures et les digests, puis prépare un aperçu du journal et des pièces jointes. Cette répétition ne crée ni tag Git ni release publique.
+
+Après extraction de l’archive `preview-<commit>`, vérifier par exemple la déclaration de l’API amd64 depuis le répertoire extrait.
+
+```bash
+cd api
+sha256sum -c SHA256SUMS
+base64 -d api-amd64.intoto.json.sig > signature.bin
+openssl dgst -sha256 -verify cosign.pub -signature signature.bin api-amd64.intoto.json
+jq '.subject, .predicateType' api-amd64.intoto.json
+```
+
+La clé publique incluse permet de vérifier la cohérence des fichiers. L’identité du producteur doit être vérifiée séparément. La livraison sur `main` utilise pour cela l’identité OIDC du workflow.
 
 **Q96 · SBOM.** Syft a inventorié les images amd64 du benchmark au format SPDX JSON. Les fichiers contiennent [91 entrées pour Next.js](evidence/frontend.spdx.json) et [132 pour Express](evidence/api.spdx.json). Le nombre de composants ne mesure pas le nombre de failles.
 
