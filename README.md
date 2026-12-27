@@ -107,6 +107,10 @@ tar -xOf multiarch.tar "blobs/sha256/$DIGEST" |
 
 ![Q89 — Deux plateformes dans l’archive locale, linux/amd64 et linux/arm64](evidence/q89-architectures.webp)
 
+**Publication dans Harbor (Q89 et Q92).** Depuis le runner, la commande `docker buildx imagetools inspect 192.168.199.166:8443/portfolio/multiarch-test:v1` a confirmé deux manifestes Linux et deux attestations. L’index publié porte le digest `sha256:adf20bb24a936fd6c40d75cc77bc0e20ec346bdfa846bc2e64eeabcfcaa2cc1d`. Cette inspection confirme la publication. Le premier essai de téléchargement par Docker a échoué lors de la vérification TLS du service de jetons, avant le démarrage des conteneurs.
+
+![Q89 et Q92 — Inspection de l’index publié dans Harbor depuis la VM](evidence/q89-harbor-multiarch.webp)
+
 ## Q90 à Q95 — Registre Harbor
 
 Sur Ubuntu-Server-26, les dix conteneurs Harbor sont opérationnels et l’API HTTPS confirme le bon fonctionnement des huit composants contrôlés, dont Trivy.
