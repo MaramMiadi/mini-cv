@@ -111,6 +111,21 @@ tar -xOf multiarch.tar "blobs/sha256/$DIGEST" |
 
 ![Q89 et Q92 — Inspection de l’index publié dans Harbor depuis la VM](evidence/q89-harbor-multiarch.webp)
 
+**Exécution depuis Harbor.** Après actualisation des certificats et redémarrage de Docker sur la VM du runner, les deux téléchargements ont réussi. Docker a indiqué le même digest d’index pour les deux plateformes.
+
+```bash
+IMAGE=192.168.199.166:8443/portfolio/multiarch-test:v1
+docker run --rm --platform linux/amd64 "$IMAGE"
+docker run --rm --platform linux/arm64 "$IMAGE"
+```
+
+| Plateforme demandée | Valeur affichée par le conteneur |
+| --- | --- |
+| `linux/amd64` | `x86_64` |
+| `linux/arm64` | `aarch64` |
+
+Chaque conteneur a exécuté `cat /architecture.txt`. Ce fichier contient le résultat de `uname -m` enregistré pendant la construction. Le runner x86_64 utilise l’émulation pour la variante ARM64.
+
 ## Q90 à Q95 — Registre Harbor
 
 Sur Ubuntu-Server-26, les dix conteneurs Harbor sont opérationnels et l’API HTTPS confirme le bon fonctionnement des huit composants contrôlés, dont Trivy.
