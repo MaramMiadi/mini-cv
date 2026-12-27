@@ -30,7 +30,7 @@ jobs:
             [registry."localhost:5000"]
               http = true
       - run: bash scripts/lab.sh ${{ matrix.service }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: lab-${{ matrix.service }}
@@ -75,7 +75,7 @@ jobs:
             echo
             git log -30 --format='- %h %s' "$GITHUB_SHA"
           } > candidate/CHANGELOG.md
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: preview-${{ github.sha }}
           path: candidate/
