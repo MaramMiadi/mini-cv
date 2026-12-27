@@ -408,3 +408,5 @@ bash scripts/verify.sh "$(cat reports/frontend.ref)"
 | Express | [Refus](evidence/api/unsigned.txt) | [Digest vérifié](evidence/api/verified.json) | [Index](evidence/api/index.json) |
 
 ![Q105 — Rejet avant signature et validation après signature pour les deux images](evidence/cosign.png)
+
+Lors du [troisième essai sur Harbor](https://github.com/MaramMiadi/mini-cv/actions/runs/52154714410/job/161291872987), Buildx a renvoyé le rapport complet au lieu du digest. Cosign a donc rejeté une référence mal formée avant de vérifier la signature. Le [script de publication](scripts/publish.sh) extrait désormais le champ `Digest:` de l’index et exige une seule valeur `sha256:` suivie de 64 caractères hexadécimaux. Il faut relancer le workflow sur le commit corrigé pour valider ce test.

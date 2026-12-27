@@ -29,13 +29,22 @@ for service in frontend api; do
   # Refuse a fresh, unsigned test manifest. A registry/network error is not proof.
   testref="$HARBOR_HOST/portfolio/unsigned-test:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$service"
   docker buildx imagetools create --annotation "index:org.opencontainers.image.revision=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$service" -t "$testref" "$ref"
-  unsigned=$(docker buildx imagetools inspect "$testref" --format '{{.Manifest.Digest}}')
+  # Buildx can print the full inspection even with --format. Only use the index header.
+  unsigned=$(docker buildx imagetools inspect "$testref" | awk '/^Digest:/ {print $2}')
+  if [[ ! $unsigned =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    echo "Expected one SHA-256 index digest for $testref" >&2
+    exit 1
+  fi
   log="reports/$service-rejection.txt"
   if cosign verify --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$HARBOR_HOST/portfolio/unsigned-test@$unsigned" >"$log" 2>&1; then
     echo "Unsigned control accepted" >&2
     exit 1
   fi
-  grep -Ei 'no signatures found|no matching signatures|no signatures associated|no matching attestations' "$log"
+  if ! grep -Ei 'no signatures found|no matching signatures|no signatures associated|no matching attestations' "$log"; then
+    echo "Unexpected Cosign failure for $testref" >&2
+    head -c 1500 "$log" >&2
+    exit 1
+  fi
   cosign sign --yes "$ref"
   jq -n --arg commit "$GITHUB_SHA" --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
     --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --arg workflow "$GITHUB_WORKFLOW_REF" \
