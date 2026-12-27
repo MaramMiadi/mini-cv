@@ -124,6 +124,8 @@ docker run --rm --platform linux/arm64 "$IMAGE"
 | `linux/amd64` | `x86_64` |
 | `linux/arm64` | `aarch64` |
 
+![Q89 — Téléchargement depuis Harbor et exécution des variantes AMD64 et ARM64](evidence/q89-runtime-validation.webp)
+
 Chaque conteneur a exécuté `cat /architecture.txt`. Ce fichier contient le résultat de `uname -m` enregistré pendant la construction. Le runner x86_64 utilise l’émulation pour la variante ARM64.
 
 ## Q90 à Q95 — Registre Harbor
