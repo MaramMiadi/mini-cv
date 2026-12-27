@@ -128,6 +128,12 @@ docker run --rm --platform linux/arm64 "$IMAGE"
 
 Chaque conteneur a exécuté `cat /architecture.txt`. Ce fichier contient le résultat de `uname -m` enregistré pendant la construction. Le runner x86_64 utilise l’émulation pour la variante ARM64.
 
+### Préparation de la livraison depuis le runner
+
+Le 27 décembre, le runner éphémère `harbor-runner` a été enregistré avec le label `harbor`. Les essais manuels ci-dessus ont utilisé la VM Ubuntu 24.04 imbriquée, avec Trivy 0.77.0, Syft 1.58.0 et Cosign 3.1.7. La publication automatisée des deux services reste à valider après revue de la branche.
+
+Le job de livraison réutilise `harbor-builder` via `BUILDX_CONFIG` et réserve un répertoire Docker temporaire aux identifiants du robot. Il vérifie le constructeur et l’état de Harbor avant la connexion. Dans cette VM, les commandes de construction utilisent le réseau de la VM pour atteindre le proxy SSH local sur le port 3128. Réserver cette configuration aux sources approuvées sur `main`. Garder les tunnels actifs et vérifier l’accès à Alpine, npm, Prisma et Google Fonts avant le lancement. Le test Alpine de Q89 ne télécharge aucune dépendance applicative.
+
 ## Q90 à Q95 — Registre Harbor
 
 Sur Ubuntu-Server-26, les dix conteneurs Harbor sont opérationnels et l’API HTTPS confirme le bon fonctionnement des huit composants contrôlés, dont Trivy.
