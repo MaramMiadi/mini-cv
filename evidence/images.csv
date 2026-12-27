@@ -1,0 +1,5 @@
+service,version,bytes,seconds,total,high_critical
+frontend,before,86773419,86,2,0
+frontend,after,85898608,38,0,0
+api,before,260986476,32,1,1
+api,after,149556146,25,0,0

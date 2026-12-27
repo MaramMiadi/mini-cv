@@ -1,0 +1,410 @@
+# DevSecOps Portfolio — Maram Miadi
+
+**Activité 5 · Questions 70 à 105**
+Le portfolio associe une interface Next.js à une API Express avec Prisma et PostgreSQL. La branche de travail est [act5](https://github.com/MaramMiadi/mini-cv/tree/act5).
+
+## Démarrer le portfolio
+
+Depuis la racine, sous Linux avec Docker Compose et Node.js, utiliser le fichier de `nextjs-cv`. Le Compose à la racine lance l'ancienne version HTML. Pour une base neuve, exécuter les commandes suivantes.
+
+```bash
+bash scripts/check.sh
+export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+docker compose -f nextjs-cv/docker-compose.yml up -d --build --wait
+docker compose -f nextjs-cv/docker-compose.yml ps
+curl -fsS http://localhost:3000/
+```
+
+Conserver le mot de passe hors Git. Avec un volume existant, utiliser son mot de passe actuel. Modifier la variable ne change pas le mot de passe déjà enregistré par PostgreSQL.
+
+## Q70 à Q78 — Intégration continue
+
+**Q70 · Tests.** Le [workflow CI](.github/workflows/ci.yml) s'exécute sur les push et les pull requests. Les deux jobs installent les versions verrouillées avec `npm ci`. Vitest teste le frontend avant la compilation Next.js. Pour l'API, le runner démarre PostgreSQL 16, génère le client Prisma et applique les migrations avant Vitest.
+
+**Q71 · Sécurité du code et des dépendances.** Gitleaks inspecte l'historique en masquant les valeurs détectées. Semgrep analyse le code source avec `--error`. Les deux audits npm bloquent dès le niveau HIGH. L'ancien jsdom dépendait d'une version vulnérable de parse5. Après mise à jour, [les deux audits](https://github.com/MaramMiadi/mini-cv/actions/runs/51844342389/job/160282178932) ont signalé zéro vulnérabilité sur les fichiers verrouillés du commit `e822bdc`. Cette mesure concerne les paquets npm de cette révision.
+
+![Q71 — Les deux audits npm et le commit des fichiers vérifiés](evidence/npm-audit.png)
+
+**Q72 · Construction.** Après les quatre jobs précédents, Buildx charge les images locales `mini-cv-frontend:ci` et `mini-cv-api:ci` sur le runner. Ce job ne publie aucune image.
+
+**Q73 · Trivy.** Chaque image est analysée avec `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`. Une vulnérabilité de cette gravité avec correctif disponible bloque le job. Le bilan comparatif de Q87 compte aussi les failles sans correctif.
+
+[Les cinq jobs ont réussi sur 2247369](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802018).
+
+![Q70 à Q73 — Résultats de la CI](evidence/ci.png)
+
+**Q74 · Semgrep et CodeQL.** Semgrep applique des règles dans le job SAST. L'exception CSRF dans [server.js](nextjs-cv/api/src/server.js) est à réexaminer si l'API adopte une authentification par cookie. CodeQL interroge une base représentant le programme et ses flux de données. La configuration par défaut JavaScript/TypeScript est active dans GitHub.
+
+| Outil | Périmètre observé | Résultat |
+|---|---|---|
+| [Semgrep](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802018/job/160283655283) | act5, 2247369 | Job réussi, aucun résultat bloquant |
+| [CodeQL](https://github.com/MaramMiadi/mini-cv/security/code-scanning) | Branche principale | 0 alerte ouverte et 0 fermée lors du relevé |
+
+Les révisions diffèrent. Ces résultats ne permettent pas de classer les deux outils par efficacité.
+
+**Q75 · Dependabot.** La [configuration](.github/dependabot.yml) vérifie chaque semaine le frontend, l'API et les actions GitHub. La [PR nº 10](https://github.com/MaramMiadi/mini-cv/pull/10) propose une mise à jour conjointe de minimatch et typescript-eslint pour une alerte modérée.
+
+![Q75 — Proposition automatique de Dependabot](evidence/dependabot-pr-10.png)
+
+**Q76 · Permissions.** La CI lit le dépôt et ne conserve pas le jeton de checkout. Le job de publication Harbor peut demander une identité OIDC. Seul le job de création de la release reçoit le droit d'écrire dans le dépôt.
+
+**Q77 · Dépendances de CI.** Une action compromise peut modifier les fichiers de travail ou lire un jeton exposé au job. Les actions sont référencées par SHA complet. Les images de scanners utilisent encore des tags modifiables, un risque résiduel à traiter par verrouillage des digests.
+
+**Q78 · Comparaison.** Jenkins exécute le Jenkinsfile sur un agent dont il faut gérer les outils et les mises à jour. Actions fournit ici les runners de test et affiche les contrôles directement dans la PR. Le registre privé demande un accès réseau au laboratoire dans les deux cas.
+
+## Q79 à Q84 — Revue et versionnement
+
+**Q79 · Pull request.** La [PR nº 8](https://github.com/MaramMiadi/mini-cv/pull/8) illustre la fusion de `feature/git-workflow-demo` vers `act5`. Pour une modification, créer une branche courte, décrire les tests dans la PR, demander une revue puis intégrer les corrections avant fusion.
+
+**Q80 · Protection.** La règle [protect-main](https://github.com/MaramMiadi/mini-cv/settings/rules/27327286) impose une PR et une approbation. Elle interdit les suppressions et les push forcés. La liste de contournement est vide.
+
+![Q80 — Branche main et approbation obligatoire](evidence/protect-main.png)
+
+**Q81 · Contrôles obligatoires.** GitHub a enregistré les cinq contrôles obligatoires sur `main`. La source autorisée pour chacun est GitHub Actions. Les cinq jobs ont réussi sur [la révision 8c73cdc de act5](https://github.com/MaramMiadi/mini-cv/actions/runs/51845965132).
+
+![Q81 — Gitleaks, Semgrep, tests et audits du frontend et de l’API, construction et scan Docker](evidence/required-checks.png)
+
+Sur la [PR nº 10](https://github.com/MaramMiadi/mini-cv/pull/10), GitHub affiche les cinq contrôles comme obligatoires et en attente. La revue requise manque également. Le bouton de fusion est désactivé. Dans cette capture, aucun des cinq jobs n'a encore publié de résultat pour cette PR. Le résultat neutre de CodeQL indique que la configuration était introuvable pour cette exécution.
+
+![Q81 — Fusion bloquée sur la PR nº 10 en attente des contrôles et de la revue](evidence/blocked-pr-10.png)
+
+**Q82 · Conventional Commits.** Un exemple du dépôt est `fix: upgrade jsdom to resolve the parse5 audit finding`. Le préfixe donne la nature de la modification et le reste du message décrit son but.
+
+**Q83 · SemVer.** À partir de 1.2.3, une correction `fix` donne 1.2.4, une fonctionnalité compatible `feat` donne 1.3.0 et une rupture signalée par `BREAKING CHANGE` donne 2.0.0. Un changement documentaire seul ne déclenche normalement aucune version.
+
+**Q84 · Publication automatisée.** Le [workflow de livraison](.github/workflows/release.yml) attend les contrôles de main et la validation des images Harbor. [semantic-release](release.config.cjs) analyse les commits, génère le journal et joint CHANGELOG.md, les SBOM et les références vérifiées à la release. Aucune publication de cette révision sur main n'est attestée ici.
+
+## Q85 à Q89 — Construction et mesures
+
+**Q85 · Multi-stage.** Le [frontend](nextjs-cv/Dockerfile) séparait déjà dépendances, compilation et exécution. La dernière étape reçoit la sortie standalone, les fichiers statiques et public. L'[API](nextjs-cv/api/Dockerfile) installe les dépendances de production et génère Prisma avant de copier le résultat dans une image sans npm. Le conteneur démarre avec l'utilisateur node et exécute les migrations avant le serveur.
+
+**Q86 · Taille et durée.** [L'exécution du benchmark](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802038) compare `c20a857` et `2247369` sur le même runner amd64 avec Buildx sans cache de couches. Les mesures incluent les mises à jour des dépendances. L'ordre avant puis après et le réseau peuvent influencer la durée de cet essai unique.
+
+| Image | Octets avant | Octets après | Réduction | Durée avant | Durée après |
+|---|---:|---:|---:|---:|---:|
+| Next.js | 86 773 419 | 85 898 608 | 1,0 % | 86 s | 38 s |
+| Express | 260 986 476 | 149 556 146 | 42,7 % | 32 s | 25 s |
+
+**Q87 · Vulnérabilités.** Avec la même base Trivy, le frontend passe de 2 à 0 vulnérabilité détectée et l'API de 1 à 0. Le seul résultat HIGH ou CRITICAL se trouvait dans l'ancienne API. Ces chiffres sont liés aux versions de la base et des images utilisées pour cet essai.
+
+![Q86 et Q87 — Résultats générés par GitHub Actions](evidence/docker.png)
+
+**Q88 · Buildx.** Les [révisions](evidence/revisions.txt) indiquent Buildx v0.39.1. Pour reproduire le tableau depuis les [données enregistrées](evidence/images.csv), lancer `node scripts/image-table.cjs evidence/images.csv`. Avec l'historique Git complet, Docker, Buildx et jq, `bash scripts/measure.sh` refait les mesures sur la révision courante.
+
+**Q89 · Multiarchitecture.** Le [laboratoire](.github/workflows/lab.yml) utilise QEMU et Buildx avec `--platform linux/amd64,linux/arm64`. Le script vérifie la présence des deux plateformes dans chaque index OCI. Les sorties de `docker buildx imagetools inspect` sont conservées pour [Next.js](evidence/frontend/inspect.txt) et [Express](evidence/api/inspect.txt). Les entrées supplémentaires de type attestation décrivent la construction. Le registre localhost disparaît avec le runner.
+
+### Vérification sur le runner Ubuntu
+
+Sur la VM du runner, le constructeur `harbor-builder` a produit une archive OCI de 7,6 Mio à partir d’une image de test Alpine 3.22. Le fichier `index.json` pointe vers un second index qui décrit les plateformes. Cet essai vérifie la construction locale avant publication dans Harbor.
+
+![Q89 — Export des manifestes et de l’archive multiarch.tar](evidence/q89-multiarch-build.webp)
+
+```bash
+DIGEST=$(tar -xOf multiarch.tar index.json | jq -r '.manifests[0].digest' | cut -d: -f2)
+tar -xOf multiarch.tar "blobs/sha256/$DIGEST" |
+  jq -r '.manifests[] | select(.platform.os=="linux") | "\(.platform.os)/\(.platform.architecture)"'
+```
+
+![Q89 — Deux plateformes dans l’archive locale, linux/amd64 et linux/arm64](evidence/q89-architectures.webp)
+
+**Publication dans Harbor (Q89 et Q92).** Depuis le runner, la commande `docker buildx imagetools inspect 192.168.199.166:8443/portfolio/multiarch-test:v1` a confirmé deux manifestes Linux et deux attestations. L’index publié porte le digest `sha256:adf20bb24a936fd6c40d75cc77bc0e20ec346bdfa846bc2e64eeabcfcaa2cc1d`. Cette inspection confirme la publication. Le premier essai de téléchargement par Docker a échoué lors de la vérification TLS du service de jetons, avant le démarrage des conteneurs.
+
+![Q89 et Q92 — Inspection de l’index publié dans Harbor depuis la VM](evidence/q89-harbor-multiarch.webp)
+
+**Exécution depuis Harbor.** Après actualisation des certificats et redémarrage de Docker sur la VM du runner, les deux téléchargements ont réussi. Docker a indiqué le même digest d’index pour les deux plateformes.
+
+```bash
+IMAGE=192.168.199.166:8443/portfolio/multiarch-test:v1
+docker run --rm --platform linux/amd64 "$IMAGE"
+docker run --rm --platform linux/arm64 "$IMAGE"
+```
+
+| Plateforme demandée | Valeur affichée par le conteneur |
+| --- | --- |
+| `linux/amd64` | `x86_64` |
+| `linux/arm64` | `aarch64` |
+
+![Q89 — Téléchargement depuis Harbor et exécution des variantes AMD64 et ARM64](evidence/q89-runtime-validation.webp)
+
+Chaque conteneur a exécuté `cat /architecture.txt`. Ce fichier contient le résultat de `uname -m` enregistré pendant la construction. Le runner x86_64 utilise l’émulation pour la variante ARM64.
+
+### Préparation de la livraison depuis le runner
+
+Le 27 décembre, le runner éphémère `harbor-runner` a été enregistré avec le label `harbor`. Les essais manuels ci-dessus ont utilisé la VM Ubuntu 24.04 imbriquée, avec Trivy 0.77.0, Syft 1.58.0 et Cosign 3.1.7. La publication automatisée des deux services reste à valider après revue de la branche.
+
+Le job de livraison réutilise `harbor-builder` via `BUILDX_CONFIG` et réserve un répertoire Docker temporaire aux identifiants du robot. Il vérifie le constructeur et l’état de Harbor avant la connexion. Dans cette VM, les commandes de construction utilisent le réseau de la VM pour atteindre le proxy SSH local sur le port 3128. Réserver cette configuration aux sources approuvées sur `main`. Garder les tunnels actifs et vérifier l’accès à Alpine, npm, Prisma et Google Fonts avant le lancement. Le test Alpine de Q89 ne télécharge aucune dépendance applicative.
+
+## Q90 à Q95 — Registre Harbor
+
+Sur Ubuntu-Server-26, les dix conteneurs Harbor sont opérationnels et l’API HTTPS confirme le bon fonctionnement des huit composants contrôlés, dont Trivy.
+
+**Q90 · Installation de Harbor 2.16.0.** Sur Ubuntu-Server-26 (x86_64), Cosign a vérifié l’archive amd64 de la [version officielle](https://github.com/goharbor/harbor/releases/tag/v2.16.0). Le résultat `Verified OK` confirme la signature de l’archive.
+
+![Q90 — Cosign confirme la signature de l’installeur Harbor 2.16.0](evidence/q90-signature.webp)
+
+Pour reproduire la vérification depuis le dossier contenant l’archive et son fichier Sigstore, puis extraire uniquement si elle réussit, exécuter les commandes suivantes.
+
+```bash
+FILE=harbor-online-installer-v2.16.0-amd64.tgz
+cosign verify-blob \
+  --bundle "$FILE.sigstore.json" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity 'https://github.com/goharbor/harbor/.github/workflows/publish_release.yml@refs/tags/v2.16.0' \
+  "$FILE" && tar -xzf "$FILE" && cd harbor && cp --update=none harbor.yml.tmpl harbor.yml
+```
+
+Traefik utilise déjà les ports 80 et 443 de cette VM. Dans `harbor.yml`, le port HTTP est donc fixé à `8082` et le port HTTPS à `8443` pour l’hôte `192.168.199.166`.
+
+**Q90 — Certificat TLS.** L’autorité de certification locale a signé le certificat de Harbor pour l’adresse IP `192.168.199.166` (SAN). Dans `~/harbor-certs`, la commande `openssl verify -CAfile ca.crt harbor.crt` a renvoyé `harbor.crt: OK`. Ce contrôle valide la chaîne de confiance.
+
+![Q90 - Création du certificat serveur et vérification de sa chaîne avec OpenSSL](evidence/q90-tls.webp)
+
+Le certificat et la clé privée appartiennent à root sur la VM. Seul root peut lire la clé. Les fichiers de clés restent hors du dépôt.
+
+```bash
+sudo mkdir -p /data/cert
+sudo install -m 644 harbor.crt /data/cert/
+sudo install -m 600 harbor.key /data/cert/
+sudo ls -lh /data/cert/
+```
+
+**Q90 — Démarrage avec Trivy.** Le fichier `harbor.yml` utilise les chemins ci-dessus pour le certificat et la clé. Les mots de passe de l’administrateur et de la base de données restent hors Git. Depuis `~/harbor-install/harbor`, la commande `sudo ./install.sh --with-trivy` a démarré les dix conteneurs, dont `trivy-adapter`.
+
+![Q90 — L’installeur de Harbor confirme le démarrage des dix conteneurs avec Trivy](evidence/q90-install.webp)
+
+**Q90 — Correction de la connexion PostgreSQL.** Au premier démarrage, `harbor-core` et `harbor-jobservice` redémarraient en boucle et l’API renvoyait HTTP 502. Core signalait `relation "properties" does not exist` alors que la table existait dans `registry.public`. Le réglage explicite de `PGDATABASE` pour Core a rétabli le service sans réinitialiser la base.
+
+Depuis `~/harbor-install/harbor`, le premier test a utilisé un fichier Compose supplémentaire pour recréer uniquement Core.
+
+```bash
+cat > harbor-db-test.yml <<'EOF'
+services:
+  core:
+    environment:
+      PGDATABASE: registry
+EOF
+sudo docker compose -f docker-compose.yml -f harbor-db-test.yml up -d --no-deps core
+```
+
+**Vérification.** Après le redémarrage, les dix conteneurs affichaient `healthy`. L’appel HTTPS avec le certificat de l’autorité locale a renvoyé le même état pour les huit composants.
+
+```bash
+sudo docker compose ps -a --format 'table {{.Name}}\t{{.Status}}'
+curl -fsS --cacert "$HOME/harbor-certs/ca.crt" https://192.168.199.166:8443/api/v2.0/health
+```
+
+![Q90 — État des dix conteneurs et réponse de l’API HTTPS de Harbor](evidence/q90-health.webp)
+
+**Configuration persistante.** La surcharge a été copiée dans `docker-compose.override.yml`. Sans option `-f`, Compose inclut désormais `PGDATABASE: registry` dans la configuration effective.
+
+```bash
+cp --update=none harbor-db-test.yml docker-compose.override.yml
+sudo docker compose config | grep PGDATABASE
+```
+
+![Q90 — Docker Compose charge automatiquement PGDATABASE pour la base registry](evidence/q90-override.webp)
+
+**Q91 · Projet privé Harbor.** Dans **Projects → New Project**, le projet `portfolio` a été créé en laissant la case **Public** décochée. La colonne **Access Level** indique **Private**. Au moment de la capture, le projet ne contient encore aucun dépôt d’images.
+
+![Q91 — Harbor confirme la création du projet portfolio avec le niveau d’accès Private](evidence/q91-portfolio.webp)
+
+**Publication depuis GitHub Actions.** Le 26 décembre 2026, la page **Settings → Actions → Runners** du dépôt indiquait qu’aucun runner n’était configuré. Les tests Q92 et Q93 ont été effectués depuis la VM. Le job de publication attend un runner portant les labels `self-hosted`, `linux` et `harbor`, capable de joindre le registre privé. Le workflow de livraison est limité à `main`.
+
+Pour cette livraison, prévoir un runner éphémère isolé des contributions externes, avec la CA reconnue par Docker et BuildKit, Buildx multiarchitecture, jq, Trivy, Syft et Cosign. Le [script de publication](scripts/publish.sh) utilise les tags `sha-<commit>` puis les digests pour les contrôles. Les essais locaux de signature décrits plus bas ne valident pas la publication OIDC depuis GitHub.
+
+**Q92 · Accès à Harbor depuis GitHub Actions.** Seule la branche `main` peut déployer dans l’environnement GitHub `harbor`. Aucun tag n’est autorisé. Le [workflow de publication](.github/workflows/release.yml) utilise la variable `HARBOR_HOST` (`192.168.199.166:8443`) et les secrets `HARBOR_USER` et `HARBOR_TOKEN` pour se connecter au registre avec le robot du projet `portfolio`.
+
+![Q92 — GitHub limite les déploiements à main et affiche les noms des deux secrets et la variable HARBOR_HOST](evidence/q92-github-harbor.webp)
+
+**Test manuel depuis Ubuntu Server.** Après installation de la CA dans `/etc/docker/certs.d/192.168.199.166:8443/ca.crt`, Docker a confirmé la connexion du robot avec `Login Succeeded`. Le push de l'image locale a renvoyé le digest `sha256:693f3febb634685196f5c918e83b6256dccf4eb98ec2dc91f1f3a5dfffa6c78b`.
+
+```bash
+REGISTRY=192.168.199.166:8443
+docker login "$REGISTRY" -u 'robot$portfolio+github-actions'
+docker tag mini-cv-api:latest "$REGISTRY/portfolio/api:v1"
+docker push "$REGISTRY/portfolio/api:v1"
+```
+
+![Q92 - Publication de portfolio/api:v1 et digest renvoyé par Harbor](evidence/q92-api-push.webp)
+
+**Publication du frontend.** Depuis la même VM, le robot a publié la seconde image dans le projet privé `portfolio`.
+
+```bash
+docker tag mini-cv-frontend:latest "$REGISTRY/portfolio/frontend:v1"
+docker push "$REGISTRY/portfolio/frontend:v1"
+```
+
+Docker a renvoyé le digest `sha256:a100743f00dfb4a67b55edaa8a4a043a5ee8ab2b0bfb2daa9c6547caa5abaa6d`. Harbor affiche un artefact par dépôt. Au moment de la capture, les deux compteurs de téléchargement sont encore à zéro.
+
+![Q92 - Projet privé portfolio dans Harbor avec un artefact dans chacun des dépôts frontend et api](evidence/q92-repositories.webp)
+
+**Droits du robot CI.** Dans le projet privé `portfolio`, le robot `robot$portfolio+github-actions` dispose uniquement des droits **Pull** et **Push** sur les dépôts. Harbor ne lui attribue aucun droit de suppression.
+
+![Q92 - Droits Repository du robot CI dans Harbor, Pull et Push uniquement](evidence/q92-robot-permissions.webp)
+
+**Contrôle de lecture.** Avec la session du robot, Docker a retrouvé les deux images `v1` et les mêmes digests que lors de la publication. Les images locales étaient déjà à jour. Pour tester l'accès anonyme sans fermer cette session, nous avons relancé la lecture de l'API avec une configuration Docker vide.
+
+```bash
+docker pull "$REGISTRY/portfolio/api:v1"
+docker pull "$REGISTRY/portfolio/frontend:v1"
+docker --config "$(mktemp -d)" pull "$REGISTRY/portfolio/api:v1"
+```
+
+Harbor a refusé cette dernière requête (`pull access denied`, `no basic auth credentials`).
+
+**Robot de déploiement en lecture seule.** Harbor accorde uniquement le droit **Pull** au robot `robot$portfolio+deploy`. La lecture de `portfolio/api:v1` a réussi. La publication du même tag a renvoyé le digest existant sans erreur. Ce résultat ne suffisait pas pour conclure que le robot pouvait créer un tag.
+
+![Q92 - Droit Pull uniquement](evidence/q92-deploy-permissions.webp)
+
+![Q92 - Lecture et tentative de publication de v1 avec le même digest](evidence/q92-deploy-v1.webp)
+
+Pour tester une modification du registre, nous avons tenté de publier la même image sous un nouveau tag.
+
+```bash
+docker login "$REGISTRY" -u 'robot$portfolio+deploy'
+docker pull "$REGISTRY/portfolio/api:v1"
+docker tag "$REGISTRY/portfolio/api:v1" "$REGISTRY/portfolio/api:deploy-test"
+docker push "$REGISTRY/portfolio/api:deploy-test"
+```
+
+Harbor a refusé la publication de `deploy-test` avec le message `unauthorized to access repository: portfolio/api, action: push`. Le robot peut lire l'image, mais il ne peut pas publier ce nouveau tag.
+
+**Contrôle restant.** Tester la publication depuis GitHub Actions sur `main`.
+
+**Q93 · Scan automatique.** Dans le projet `portfolio`, nous avons activé **Automatically scan images on push** dans **Configuration**. Les images `v1` ont été publiées avant cette activation.
+
+![Q93 - Option de scan automatique cochée dans Harbor](evidence/q93-scan-on-push.webp)
+
+**Déclenchement et diagnostic.** Après la publication de `portfolio/api:scan-test`, Harbor a affiché `Scanning`. Le journal de `jobservice` a ensuite signalé `relation "scan_report" does not exist (SQLSTATE 42P01)`. La table existait dans la base `registry`. Nous avons étendu la correction de Q90 à `jobservice` dans `docker-compose.override.yml`.
+
+```yaml
+services:
+  core:
+    environment:
+      PGDATABASE: registry
+  jobservice:
+    environment:
+      PGDATABASE: registry
+```
+
+```bash
+cd ~/harbor-install/harbor
+sudo docker compose config -q && sudo docker compose up -d --no-deps jobservice
+sudo docker compose ps jobservice
+```
+
+**Résultat de la relance manuelle.** Une fois `jobservice` revenu à l’état `healthy`, nous avons sélectionné `scan-test` puis **Scan Vulnerability**. Trivy a signalé **157 vulnérabilités**, dont **156 avec un correctif disponible**. Le tag `v1` reste marqué `Not Scanned`.
+
+![Q93 — Harbor affiche 157 vulnérabilités dont 156 corrigibles pour portfolio/api:scan-test](evidence/q93-scan-result.webp)
+
+**Validation du scan automatique.** Nous avons construit une seconde image à partir de la même API en modifiant uniquement une étiquette. Après le push, nous avons actualisé la page des artefacts sans lancer de scan manuel.
+
+```bash
+REGISTRY=192.168.199.166:8443
+docker build -t "$REGISTRY/portfolio/api:scan-auto" - <<'EOF'
+FROM mini-cv-api:latest
+LABEL activity="q93-auto"
+EOF
+docker push "$REGISTRY/portfolio/api:scan-auto"
+```
+
+| Tag | Préfixe du digest affiché | Déclenchement | Vulnérabilités | Avec correctif |
+| --- | --- | --- | ---: | ---: |
+| `scan-auto` | `sha256:d22c2705` | Automatique au push | 157 | 156 |
+| `scan-test` | `sha256:0b269a6d` | Relance manuelle | 157 | 156 |
+| `v1` | `sha256:693f3feb` | Aucun scan | — | — |
+
+Le scan automatique a produit un rapport sans intervention. Les deux rapports Harbor affichent les mêmes totaux pour des digests distincts. Une vulnérabilité reste sans correctif disponible au moment du scan.
+
+![Q93 — Résultats des scans automatique et manuel dans Harbor](evidence/q93-auto.jpg)
+
+**Comparaison avec la CI.** Le [relevé des 157 lignes de l’onglet Vulnerabilities](evidence/q93-harbor.json) correspond à `portfolio/api:scan-auto`. Le [workflow CI](.github/workflows/ci.yml) utilise Trivy `0.58.2` sur `mini-cv-api:ci` avec `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`.
+
+| Sévérité | Total dans Harbor | Avec correctif | Retenues par le filtre CI |
+| --- | ---: | ---: | ---: |
+| Critical | 2 | 2 | 2 |
+| High | 59 | 58 | 58 |
+| Medium | 48 | 48 | 0 |
+| Low | 48 | 48 | 0 |
+| **Total** | **157** | **156** | **60** |
+
+Sur ce rapport, le filtre de la CI retiendrait 60 alertes et bloquerait la publication. Par exemple, le rapport indique un correctif pour `cross-spawn` en version `7.0.3` (CVE-2026-137199). Il ne propose aucune version corrigée pour `promzard` en version `1.0.2` (CVE-2026-127109). Cette dernière alerte reste visible dans Harbor.
+
+La [mesure CI de Q87](evidence/images.csv) indique zéro alerte pour l’API reconstruite. Le test Harbor part de l’image locale `mini-cv-api:latest`. Les deux mesures ne portent pas sur un digest de plateforme commun vérifié. Pour isoler l’effet du scanner, il faudrait analyser le même manifeste avec les mêmes filtres et relever la date des bases. La commande `node scripts/check-evidence.cjs` vérifie les totaux du tableau à partir du relevé.
+
+**Q94 · Rétention.** Dans **Policy → Tag Retention** du projet `portfolio`, nous avons configuré une [règle de rétention Harbor](https://goharbor.io/docs/2.6.0/working-with-projects/working-with-images/create-tag-retention-rules/) qui conserve les dix artefacts les plus récemment publiés **par dépôt**. Les motifs `**` couvrent tous les dépôts et tags. Les artefacts sans tag sont inclus.
+
+La simulation manuelle nº 8 du 26 décembre 2026 a réussi pour les deux dépôts. Harbor indique **Dry Run = Yes** et **Schedule = None**. Aucun nettoyage réel n’a été exécuté ni planifié.
+
+| Dépôt | Tags observés | Conservés / total | Suppressions prévues |
+| --- | --- | ---: | ---: |
+| `portfolio/api` | `scan-auto`, `scan-test`, `v1` | 3/3 | 0 |
+| `portfolio/frontend` | `v1` | 1/1 | 0 |
+
+![Q94 — Simulation nº 8 réussie, 3/3 pour api et 1/1 pour frontend](evidence/q94-dry-run.jpg)
+
+Chaque dépôt contient moins de dix artefacts. Cette simulation ne teste donc pas le dépassement du seuil. Avant toute exécution réelle, vérifier les digests des versions déployées et des versions de secours, ainsi que leurs signatures et attestations. Plusieurs tags peuvent désigner le même artefact.
+
+**Q95 · Choix du registre.** Pour ce laboratoire, nous retenons Harbor. Le projet privé permet de séparer les droits de publication et de déploiement (Q92) et de consulter les résultats Trivy après chaque push (Q93). La VM doit rester accessible au runner de publication.
+
+| Critère | Harbor sur la VM | [GitHub Container Registry](https://docs.github.com/fr/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions) |
+| --- | --- | --- |
+| Publication | Robot du projet avec Pull et Push | `GITHUB_TOKEN` avec `packages: write` dans le workflow autorisé |
+| Accès réseau | Adresse privée et autorité de certification du laboratoire | `ghcr.io` accessible depuis un runner hébergé par GitHub |
+| Entretien | Gestion locale du stockage, des sauvegardes, de TLS et des mises à jour | Infrastructure du registre gérée par GitHub |
+
+Pour un projet utilisant exclusivement des runners hébergés par GitHub, GHCR éviterait de relier ces runners au réseau privé de la VM.
+
+## Q96 à Q105 - Inventaire, provenance et intégrité
+
+### Rejouer les contrôles sur les quatre images
+
+Le [laboratoire GitHub Actions](.github/workflows/lab.yml) travaille dans un registre temporaire. Pour chaque service, il résout les deux digests de plateforme, produit les inventaires SPDX et conserve la provenance BuildKit dans des déclarations in-toto signées avec Cosign. Le test modifie ensuite le digest du sujet et exige un refus. Le job `preview` télécharge les deux archives, vérifie les signatures et les digests, puis prépare un aperçu du journal et des pièces jointes. Cette répétition ne crée ni tag Git ni release publique.
+
+Après extraction de l’archive `preview-<commit>`, vérifier par exemple la déclaration de l’API amd64 depuis le répertoire extrait.
+
+```bash
+cd api
+sha256sum -c SHA256SUMS
+base64 -d api-amd64.intoto.json.sig > signature.bin
+openssl dgst -sha256 -verify cosign.pub -signature signature.bin api-amd64.intoto.json
+jq '.subject, .predicateType' api-amd64.intoto.json
+```
+
+La clé publique incluse permet de vérifier la cohérence des fichiers. L’identité du producteur doit être vérifiée séparément. La livraison sur `main` utilise pour cela l’identité OIDC du workflow.
+
+**Q96 · SBOM.** Syft a inventorié les images amd64 du benchmark au format SPDX JSON. Les fichiers contiennent [91 entrées pour Next.js](evidence/frontend.spdx.json) et [132 pour Express](evidence/api.spdx.json). Le nombre de composants ne mesure pas le nombre de failles.
+
+**Essai sur Alpine 3.22.** Sur le runner, Syft a recensé 16 paquets et le fichier SPDX contient 17 entrées. Le proxy a bloqué la recherche de mise à jour de Syft. La seconde exécution avec `SYFT_CHECK_FOR_APP_UPDATE=false` a confirmé les 17 entrées. Les alertes Trivy de cette capture concernent Alpine.
+
+![Q96 — Scan Trivy et inventaire Syft de l’image de test Alpine](evidence/q96-alpine.webp)
+
+**Q97 · Archivage.** Le [workflow de mesure](.github/workflows/evidence.yml) vérifie que les inventaires sont non vides avant leur archivage avec les rapports Trivy. Les copies du dépôt restent disponibles après expiration de l'artefact GitHub.
+
+**Q98 · Release.** Le workflow Harbor prévoit un SBOM par service et par architecture. Les fichiers `reports/*.spdx.json` sont joints à la release après validation. Cette étape dépend de Q84 et Q91.
+
+**Q99 · Signature.** Le [test isolé](scripts/lab.sh) génère une paire de clés temporaire par service. Seule la clé publique est archivée. La signature porte sur le digest de l'index. Ce test local n'utilise pas de journal public. La publication Harbor prévoit une identité GitHub OIDC et la vérification du journal de transparence.
+
+**Q100 · Vérification.** Les deux vérifications réussissent après signature. Le script compare le digest retourné par Cosign à celui construit par Buildx. Pour Harbor, le [vérificateur](scripts/verify.sh) exige le workflow release.yml de main et l'émetteur GitHub, puis vérifie aussi l'attestation.
+
+**Q101 · Provenance.** Buildx a généré la provenance en mode max. Les fichiers [frontend](evidence/frontend/provenance.json) et [API](evidence/api/provenance.json) contiennent la révision et les informations de construction pour chaque plateforme.
+
+**Q102 · SLSA.** Le niveau Build L1 demande une provenance disponible. L2 ajoute une provenance authentifiée produite par une plateforme hébergée et L3 exige notamment un environnement renforcé. La présence de ces fichiers ne démontre pas à elle seule L2 ou L3.
+
+**Q103 · in-toto.** Le sujet d'une attestation désigne l'artefact par digest. Le prédicat SLSA décrit sa construction. La publication prévoit de signer une attestation pour l'index et de la vérifier avant la release.
+
+**Q104 · Refus.** Le vérificateur Harbor refuse une référence sans digest et interrompt la livraison si la signature ou l'attestation échoue. Après téléchargement de l'artefact de publication dans reports, les deux contrôles se rejouent ainsi.
+
+```bash
+bash scripts/verify.sh "$(cat reports/api.ref)"
+bash scripts/verify.sh "$(cat reports/frontend.ref)"
+```
+
+**Q105 · Test négatif.** Dans le [registre temporaire](https://github.com/MaramMiadi/mini-cv/actions/runs/51844802103), les deux images ont été refusées avec `no signatures found`, puis acceptées après signature du même digest. Une panne réseau aurait fait échouer l'essai. Ce test couvre la signature locale. La vérification keyless Harbor reste à exécuter.
+
+| Service | Avant signature | Après signature | Index OCI |
+|---|---|---|---|
+| Next.js | [Refus](evidence/frontend/unsigned.txt) | [Digest vérifié](evidence/frontend/verified.json) | [Index](evidence/frontend/index.json) |
+| Express | [Refus](evidence/api/unsigned.txt) | [Digest vérifié](evidence/api/verified.json) | [Index](evidence/api/index.json) |
+
+![Q105 — Rejet avant signature et validation après signature pour les deux images](evidence/cosign.png)

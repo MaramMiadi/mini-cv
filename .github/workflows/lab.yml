@@ -1,0 +1,82 @@
+name: Activity 5 isolated registry
+on:
+  push:
+    branches: [act5]
+    paths:
+      - .github/workflows/lab.yml
+      - scripts/lab.sh
+      - nextjs-cv/**/Dockerfile
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+        with:
+          driver-opts: network=host
+          buildkitd-config-inline: |
+            [registry."localhost:5000"]
+              http = true
+      - run: bash scripts/lab.sh ${{ matrix.service }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lab-${{ matrix.service }}
+          path: reports/
+          if-no-files-found: error
+  preview:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify both archives and prepare release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir candidate
+          for service in api frontend; do
+            gh run download "$GITHUB_RUN_ID" -n "lab-$service" -D "candidate/$service"
+            (
+              cd "candidate/$service"
+              sha256sum -c SHA256SUMS
+              for arch in amd64 arm64; do
+                file="$service-$arch.intoto.json"
+                base64 -d "$file.sig" > "$RUNNER_TEMP/signature"
+                openssl dgst -sha256 -verify cosign.pub -signature "$RUNNER_TEMP/signature" "$file"
+                digest=$(jq -er '.subject[0].digest.sha256' "$file")
+                jq -e --arg a "$arch" --arg d "sha256:$digest" 'any(.manifests[]; .platform.architecture==$a and .digest==$d)' index.json
+                jq -e '.spdxVersion and (.packages|length>0)' "$service-$arch.spdx.json"
+              done
+            )
+          done
+          {
+            echo "# Aperçu act5 — $GITHUB_SHA"
+            echo
+            echo "Registre temporaire. Aucune publication sur Harbor."
+            echo
+            git log -30 --format='- %h %s' "$GITHUB_SHA"
+          } > candidate/CHANGELOG.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: preview-${{ github.sha }}
+          path: candidate/
+          if-no-files-found: error
