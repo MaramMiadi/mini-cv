@@ -1,0 +1,42 @@
+NAMESPACE   NAME                              REPOSITORY      TAG             SCANNER   AGE
+portfolio   replicaset-web-7f9c5dbc8d-nginx   library/nginx   stable-alpine   Trivy     1s
+{
+  "criticalCount": 0,
+  "highCount": 0,
+  "lowCount": 0,
+  "mediumCount": 0,
+  "noneCount": 0,
+  "unknownCount": 19
+}
+[
+  {
+    "vulnerabilityID": "CVE-2026-124747",
+    "resource": "busybox",
+    "severity": "UNKNOWN"
+  },
+  {
+    "vulnerabilityID": "CVE-2026-140044",
+    "resource": "busybox",
+    "severity": "UNKNOWN"
+  },
+  {
+    "vulnerabilityID": "CVE-2026-38754",
+    "resource": "busybox",
+    "severity": "UNKNOWN"
+  },
+  {
+    "vulnerabilityID": "CVE-2026-38753",
+    "resource": "busybox",
+    "severity": "UNKNOWN"
+  },
+  {
+    "vulnerabilityID": "CVE-2026-38755",
+    "resource": "busybox",
+    "severity": "UNKNOWN"
+  },
+  {
+    "vulnerabilityID": "CVE-2025-60876",
+    "resource": "busybox",
+    "severity": "UNKNOWN"
+  }
+]

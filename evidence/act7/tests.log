@@ -1,0 +1,28 @@
+CREATE TABLE
+INSERT 0 1
+pod "db-57594498c5-nsvsj" deleted from portfolio namespace
+Waiting for deployment "db" rollout to finish: 0 of 1 updated replicas are available...
+deployment "db" successfully rolled out
+PVC: 3c08eeb000b76374 retained from db-57594498c5-nsvsj to db-57594498c5-cwhbp
+NAME   STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+db     Bound    pvc-73b39463-5fa7-4c8f-9e36-170298e88c33   2Gi        RWO            local-path     <unset>                 106s
+DELETE 1
+kubectl auth can-i get configmap/portfolio
+yes
+kubectl auth can-i list secrets
+no
+kubectl auth can-i delete pods
+no
+Error from server (Forbidden): pods "rejected" is forbidden: violates PodSecurity "restricted:latest": allowPrivilegeEscalation != false (container "rejected" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "rejected" must set securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or container "rejected" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container "rejected" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")
+NAME       POD-SELECTOR   AGE
+api        app=api        15s
+db         app=db         106s
+deny-all   <none>         106s
+frontend   app=frontend   15s
+frontend to api: 200
+pod/visitor created
+pod/visitor condition met
+visitor to API: ECONNREFUSED
+pod "visitor" deleted from portfolio namespace
+NAME   REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+api    Deployment/api   cpu: 5%/70%   1         5         1          32s

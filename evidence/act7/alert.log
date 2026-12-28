@@ -1,0 +1,1 @@
+{"time":"2026-12-28T06:54:01.409981950Z","priority":"Notice","rule":"Portfolio Lab Shell","output":"06:54:01.409981950: Notice Portfolio demo shell (process=sh container=01570fe65024) container_id=01570fe65024 container_name=demo container_image_repository=docker.io/library/alpine container_image_tag=3.22 k8s_pod_name=demo k8s_ns_name=default"}

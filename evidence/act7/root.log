@@ -1,0 +1,8 @@
+Error from server: error when creating "/home/runner/work/_temp/bad.json": admission webhook "validate.kyverno.svc-fail" denied the request:
+
+resource Deployment/portfolio/api was blocked due to the following policies
+
+portfolio-guardrails:
+  autogen-require-hardened-pods: 'validation failure: validation error: Portfolio:
+    explicit version, runAsNonRoot, no privilege, CPU and memory requests and limits
+    required. rule autogen-require-hardened-pods failed at path /securityContext/runAsNonRoot/'

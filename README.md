@@ -1,3 +1,258 @@
+# Mini-CV · Activité 7 — Déployer et sécuriser le portfolio sur K3s
+
+**Maram Miadi · Q136 à Q189 · [branche act7](https://github.com/MaramMiadi/mini-cv/tree/act7)**
+
+Le [workflow](.github/workflows/act7.yml) sépare sept expériences sur Ubuntu 24.04. Chaque job dispose de son propre serveur temporaire. On peut ainsi remplacer Flannel par Cilium sans interrompre le portfolio et tester indépendamment les refus de Kyverno et de Pod Security. Les captures de terminal affichent les journaux réels des jobs. Les [premiers résultats](https://github.com/MaramMiadi/mini-cv/actions/runs/52243054856) couvrent Vagrant, Hubble, Trivy et Falco.
+
+| Expérience | Ressources à consulter |
+|---|---|
+| Déployer et tester le portfolio | [Manifests](k8s/base) · [Déploiement](scripts/act7/deploy.sh) · [Tests](scripts/act7/tests.sh) |
+| Recréer une VM | [Installation de Vagrant sous Ubuntu](scripts/act7/setup-vagrant.sh) · [Cycle complet](scripts/act7/vm.sh) |
+| Examiner les refus | [Admission Kubernetes](https://github.com/MaramMiadi/mini-cv/actions/runs/52282685111/job/161686572301) · [Cilium](scripts/act7/hubble.sh) |
+| Vérifier les secrets et les alertes | [Rotation](scripts/act7/secrets.sh) · [Trivy](scripts/act7/audit.sh) · [Falco](scripts/act7/falco.sh) |
+
+Les scripts supposent un nœud de laboratoire distinct pour chaque expérience. Les jobs Ubuntu fournissent Bash, jq, Docker et Helm. Pour les scripts qui téléchargent des outils dans un répertoire temporaire, définir `export RUNNER_TEMP=$(mktemp -d)` hors GitHub Actions. La VM Vagrant sert à vérifier la reconstruction du serveur. Les tests applicatifs ont leur propre cluster.
+
+Le [déploiement vérifié](https://github.com/MaramMiadi/mini-cv/actions/runs/52283879678/job/161690464948) présente trois Pods prêts (1/1), sans redémarrage. La base démarre avant les migrations Prisma.
+
+## 26 · Du serveur Ubuntu au portfolio
+
+**Q136 et Q137 — Installation et vérification.** Sur un serveur Ubuntu dédié et vierge, depuis la racine du dépôt, avec sudo, Ansible, Helm, kubectl, OpenSSL et curl disponibles, exécuter les commandes suivantes dans la même session Bash. Le [script](scripts/act7/cluster.sh) initialise K3s avec le rôle Ansible et copie la configuration du cluster dans un fichier privé. Ne pas versionner ce fichier.
+
+~~~bash
+mkdir -p "$HOME/.kube"
+export KUBECONFIG="$HOME/.kube/portfolio-lab"
+bash scripts/act7/cluster.sh
+kubectl get nodes
+kubectl get pods -A
+~~~
+
+![Nœud et pods système après déploiement](evidence/act7/nodes.png)
+
+**Q138 à Q142 — Déploiement.** Le [namespace portfolio](k8s/base/namespace-portfolio.yaml) regroupe les composants ci-dessous. Le [script de déploiement](scripts/act7/deploy.sh) construit les images Docker locales, les importe dans containerd sur le nœud unique puis applique [Kustomize](k8s/base/kustomization.yaml). Les deux images locales utilisent `imagePullPolicy: Never`. Sur plusieurs nœuds, il faudrait les distribuer à chacun ou passer par un registre.
+
+| Application | Manifest | Service interne |
+|---|---|---|
+| Next.js | [Deployment frontend](k8s/base/deployment-frontend.yaml) | [frontend:3000](k8s/base/service-frontend.yaml) |
+| Express | [Deployment api](k8s/base/deployment-api.yaml) | [api:4000](k8s/base/service-api.yaml) |
+| PostgreSQL 16 | [Deployment db](k8s/base/deployment-db.yaml) | [db:5432](k8s/base/service-db.yaml) |
+
+~~~bash
+bash scripts/act7/deploy.sh
+kubectl -n portfolio get pods
+kubectl -n portfolio get svc
+kubectl -n portfolio get configmap,pvc,ingress,certificate,hpa
+~~~
+
+![Inventaire du namespace, services et ports](evidence/act7/portfolio.png)
+
+**Q143 — Next.js interroge Express.** Le nom `api` est résolu par le DNS du cluster depuis le Pod frontend. Le navigateur n’a pas besoin de connaître cette adresse interne. Pour isoler la communication entre services, on exécute aussi une requête depuis le conteneur Next.js.
+
+~~~bash
+kubectl -n portfolio exec deploy/frontend -- node -e \
+  'fetch(process.env.API_URL+"/api/projects").then(r=>r.json()).then(a=>console.log(a.map(p=>p.name)))'
+~~~
+
+![Projets reçus dans le Pod frontend](evidence/act7/projects.png)
+La [page de détail](nextjs-cv/app/projects/[slug]/page.tsx) demande les projets à chaque consultation avec `cache: "no-store"`. La réponse contient Mini CV, Portfolio Next.js et Pipeline Jenkins. La fiche ci-dessous correspond au premier projet.
+
+![Fiche Mini CV dans Chrome en CI](evidence/act7/project.png)
+
+## 27 · Recréer le cluster avec Ansible
+
+**Q144 à Q146.** Le [Vagrantfile](lab/Vagrantfile) réserve 2 vCPU et 3 Gio. Le [playbook](ansible/k3s.yml) appelle le [rôle K3s](ansible/roles/k3s/tasks/main.yml). Le rôle démarre Docker, installe K3s `v1.35.12+k3s1` si son unité est absente et attend que le nœud soit prêt.
+
+~~~mermaid
+flowchart TD
+  V[Vagrant sur libvirt] --> U[VM Ubuntu 24.04]
+  U --> S[SSH et copie du playbook]
+  S --> A[Ansible local]
+  A --> D[Docker]
+  A --> K[K3s et containerd]
+  K --> T[Contrôle du nœud Ready]
+~~~
+
+Sur un hôte KVM équipé de Vagrant et du plugin libvirt, `bash scripts/act7/vm.sh` effectue ce cycle depuis une copie neuve. Il refuse un répertoire `lab/.vagrant` préexistant. La destruction concerne uniquement la VM jetable du TP.
+
+~~~bash
+cd lab
+vagrant up --provider=libvirt
+vagrant ssh -c 'docker --version; sudo k3s kubectl get nodes'
+vagrant destroy -f
+vagrant up --provider=libvirt
+vagrant ssh -c 'docker --version; sudo k3s kubectl get nodes'
+~~~
+
+Les deux passages ont produit `ok=7 changed=3 failed=0`. Docker 29.1.3 et le nœud `portfolio-k3s Ready` sont présents après reconstruction. Le [job Vagrant](https://github.com/MaramMiadi/mini-cv/actions/runs/52243054856) détruit aussi la seconde VM en fin de test.
+
+![Deux installations du nœud K3s](evidence/act7/vm.png)
+
+## 28 et 29 · Configuration, données et HTTPS
+
+**Q147 à Q149.** Le [ConfigMap](k8s/base/configmap-portfolio.yaml) fournit `API_URL=http://api:4000` et `NODE_ENV=production` aux deux Deployments. Seuls Express et PostgreSQL reçoivent le mot de passe par `secretKeyRef`. Express construit `DATABASE_URL` avec cette variable. Le script crée le Secret une seule fois pour préserver l’accès à la base.
+
+~~~bash
+kubectl -n portfolio get configmap
+if ! kubectl -n portfolio get secret db-credentials >/dev/null 2>&1; then
+  openssl rand -hex 24 | tr -d '\n' | kubectl -n portfolio create secret generic db-credentials --from-file=password=/dev/stdin
+fi
+~~~
+
+**Q150 — Persistance.** Le [PVC db](k8s/base/persistentvolumeclaim-db.yaml) est monté dans `/var/lib/postgresql/data`. Le [test](scripts/act7/tests.sh) insère un identifiant aléatoire, supprime seulement le Pod PostgreSQL, vérifie le changement de nom du Pod et relit la ligne par SQL avant de la nettoyer. Le PVC de 2 Gio est resté Bound et la même ligne a été retrouvée après le passage de `db-57594498c5-nsvsj` à `db-57594498c5-cwhbp`. Cette vérification couvre le remplacement du Pod sur le même nœud.
+
+~~~bash
+kubectl -n portfolio get pvc
+bash scripts/act7/tests.sh
+~~~
+
+![Persistance SQL et contrôles d’accès](evidence/act7/tests.png)
+
+**Q151 à Q155 — Accès local.** L’[Ingress Traefik](k8s/base/ingress-portfolio.yaml) dirige `/api` vers Express et `/` vers Next.js. Le préfixe le plus précis gagne. Le [certificat](k8s/base/certificate-portfolio.yaml) émis par l’[Issuer autosigné](k8s/base/issuer-local.yaml) couvre `portfolio.local` et alimente le Secret TLS `portfolio-tls`.
+
+~~~bash
+helm repo add jetstack https://charts.jetstack.io
+helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --set crds.enabled=true --wait
+kubectl -n portfolio get certificate
+kubectl -n portfolio wait certificate/portfolio --for=condition=Ready --timeout=120s
+IP_DU_NOEUD=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+curl --cacert reports/portfolio.crt --resolve "portfolio.local:443:$IP_DU_NOEUD" https://portfolio.local/api/health
+~~~
+
+Pour la commande curl, définir `IP_DU_NOEUD` avec l’adresse interne du serveur. Le [test Chrome](scripts/act7/browser.py) associe le nom à l’IP du nœud et limite l’exception de confiance à la clé publique du certificat du labo. Curl vérifie le certificat avec `--cacert`. Pour reproduire depuis Windows, associer l’IP accessible de la VM à `portfolio.local` dans `C:\Windows\System32\drivers\etc\hosts`, vérifier le certificat public exporté depuis la VM, puis ouvrir `https://portfolio.local`. Les captures suivantes proviennent de Chrome sur Ubuntu CI. La capture depuis le PC physique reste à faire.
+
+Le certificat `portfolio` affiche `Ready=True` et cible `portfolio-tls`. Le contrôle HTTPS renvoie `status=ok` et `service=devsecops-api`. L’inventaire de Q142 montre le certificat et les ports 80 et 443.
+
+![Accueil via Traefik en CI](evidence/act7/home.png)
+![Réponse HTTPS de l’API en CI](evidence/act7/https.png)
+
+## 30 · Santé et disponibilité
+
+**Q156 à Q160.** Le [Deployment API](k8s/base/deployment-api.yaml) utilise `GET /api/health` sur le port 4000. La sonde de démarrage laisse jusqu’à 36 essais espacés de 5 s. La readiness retire du Service une instance indisponible. La liveness provoque son redémarrage après trois échecs consécutifs à 20 s d’intervalle. La route vérifie le processus et la lecture du fichier projeté quand il existe. La persistance SQL est testée séparément.
+
+Chaque conteneur applicatif demande 100 mCPU et 192 Mio et accepte au maximum 1 CPU et 512 Mio. Le [HPA](k8s/base/horizontalpodautoscaler-api.yaml) vise 70 % de la demande CPU moyenne avec 1 à 5 réplicas. La première lecture peut afficher `<unknown>` pendant la collecte des métriques. Après 32 secondes, la charge relevée était de 5 % pour une cible de 70 %, avec un seul réplica.
+
+~~~bash
+kubectl -n portfolio describe pod -l app=api
+kubectl -n portfolio get hpa
+~~~
+
+![Sondes et ressources de l’API](evidence/act7/probes.png)
+![Mesure CPU après initialisation](evidence/act7/hpa.png)
+
+## 31 · Identité et sécurité des Pods
+
+**Q161 à Q164.** Le [RoleBinding](k8s/base/rolebinding-portfolio.yaml) associe le [ServiceAccount](k8s/base/serviceaccount-portfolio.yaml) au [Role](k8s/base/role-portfolio.yaml). Le seul droit ajouté permet de lire le ConfigMap nommé `portfolio`. Les conteneurs consomment les valeurs injectées par Kubernetes et ne montent pas automatiquement le jeton du compte.
+
+~~~bash
+sa=system:serviceaccount:portfolio:portfolio
+kubectl -n portfolio auth can-i get configmap/portfolio --as="$sa"  # yes
+kubectl -n portfolio auth can-i list secrets --as="$sa"            # no
+kubectl -n portfolio auth can-i delete pods --as="$sa"             # no
+~~~
+
+**Q165 et Q166.** Les trois Deployments fixent `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]` et `seccompProfile.type: RuntimeDefault`. Les UID sont 1001 pour Next.js, 1000 pour Express et 70 pour PostgreSQL. Les [labels du namespace](k8s/base/namespace-portfolio.yaml) combinent `pod-security.kubernetes.io/warn: baseline` et `pod-security.kubernetes.io/enforce: restricted`.
+
+~~~bash
+kubectl -n portfolio run rejected --image=busybox:1.37 --dry-run=server
+~~~
+
+Le serveur a renvoyé `pods "rejected" is forbidden: violates PodSecurity "restricted:latest"`. Ce Pod ne définit notamment ni le profil seccomp ni la suppression des capacités. [Résultats RBAC et refus complet](evidence/act7/tests.log).
+
+## 32 · Flux réseau
+
+**Q167 à Q169.** La politique [deny-all](k8s/base/networkpolicy-deny-all.yaml) isole les Pods dans les deux sens. Les exceptions [frontend](k8s/base/networkpolicy-frontend.yaml), [API](k8s/base/networkpolicy-api.yaml) et [PostgreSQL](k8s/base/networkpolicy-db.yaml) limitent les échanges applicatifs à Next.js vers Express sur TCP 4000 et Express vers PostgreSQL sur TCP 5432. Les règles laissent entrer Traefik pour les deux routes publiques et permettent la résolution DNS vers CoreDNS pour les deux clients.
+
+Le [test réseau](scripts/act7/tests.sh) cible la même IP de Service depuis le frontend et un [Pod visiteur](k8s/tests/visitor.yaml). Le frontend reçoit HTTP 200 et le visiteur reçoit `ECONNREFUSED`. Le test échoue si le visiteur ouvre une connexion TCP. Voir la [sortie complète](evidence/act7/tests.log).
+
+**Q170 — Cilium et Hubble.** Sur un autre serveur vierge, configurer `KUBECONFIG` comme en Q136 puis exécuter les commandes suivantes. Le premier script désactive Flannel et le contrôleur réseau K3s. Le second installe Cilium et Hubble puis applique la [politique HTTP](k8s/cilium.yaml).
+
+~~~bash
+bash scripts/act7/cluster.sh hubble
+bash scripts/act7/hubble.sh
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- hubble observe --namespace flows --last 30
+~~~
+
+Le même client reçoit 200 pour `GET /health` et 403 pour `GET /private`. Hubble enregistre la seconde requête en `DROPPED`. [Flux complets avec les chemins HTTP](evidence/act7/flows.log).
+
+![Observation Hubble](evidence/act7/flows.png)
+
+## 33 · Policy as Code
+
+**Q171 à Q176.** Sur un cluster de test neuf avec Helm et jq, `bash scripts/act7/admission.sh` installe Kyverno et vérifie le [Deployment conforme](k8s/base/deployment-api.yaml) avant les contre-exemples. La [ClusterPolicy](k8s/policies/guardrails.yaml) impose quatre conditions à chaque conteneur. Le [script](scripts/act7/admission.sh) modifie un critère à la fois et soumet le résultat avec `--dry-run=server`. Aucun conteneur non conforme n’est lancé.
+
+| Test | Modification refusée |
+|---|---|
+| Q172 | Image `nginx:latest` |
+| [Q173](evidence/act7/privileged.log) | `privileged: true` |
+| [Q174](evidence/act7/root.log) | `runAsNonRoot: false` |
+| [Q175](evidence/act7/resources.log) | Suppression des demandes et limites CPU et mémoire |
+
+Extrait du refus pour l’image : `resource Deployment/portfolio/api was blocked due to the following policies`, puis `portfolio-guardrails` et `rule autogen-require-hardened-pods failed at path /image/`.
+
+![Refus du Deployment par Kyverno](evidence/act7/latest.png)
+
+**Q177.** Kyverno décrit la forme attendue directement en YAML et génère la règle pour le Deployment. Gatekeeper sépare le [modèle Rego](k8s/policies/template.yaml), qui inspecte le suffixe de l’image, de la [contrainte](k8s/policies/constraint.yaml), qui choisit les ressources ciblées. Le test Gatekeeper utilise `portfolio-opa` pour identifier sans ambiguïté le contrôleur à l’origine du refus.
+
+Gatekeeper a renvoyé `[version-required] Forbidden latest tag: nginx`.
+
+![Refus par Gatekeeper](evidence/act7/gatekeeper.png)
+
+## 34 · Gestion et rotation des secrets
+
+**Q178 à Q182.** Dans un laboratoire neuf, après le déploiement de Q142, définir `export RUNNER_TEMP=$(mktemp -d)` et lancer `bash scripts/act7/secrets.sh` avec Helm, AWS CLI et OpenSSL. Le [script](scripts/act7/secrets.sh) utilise Vault en mode développement, en mémoire et en HTTP, uniquement dans le cluster éphémère. Un jeton de lecture limité au chemin `secret/data/portfolio/api` expire après 30 minutes. Les [SecretStore et ExternalSecret](k8s/secrets/external.yaml) alimentent deux Secrets distincts.
+
+| Source | Secret cible | Contrôle |
+|---|---|---|
+| Vault KV v2 | `api-vault` | [Montage en lecture seule](k8s/secrets/patch.yaml) dans Express et rafraîchissement ESO toutes les 10 s |
+| [Floci](k8s/secrets/eso.yaml) sur le port 4566 | `floci-demo` | Comparaison avec la valeur fictive attendue, sans compte AWS |
+
+Les [deux sources](https://github.com/MaramMiadi/mini-cv/actions/runs/52283879678/job/161690464721) affichent `SecretSynced=True`. Floci tourne dans Docker sur l’adresse du pont `cni0` du nœud K3s. Le script substitue cette adresse dans les valeurs Helm d’ESO. Il faut conserver le réseau Flannel pour cette expérience. Les identifiants AWS sont fictifs.
+
+~~~bash
+bash scripts/act7/secrets.sh
+kubectl -n portfolio get secretstore,externalsecret
+kubectl -n portfolio get sealedsecret
+kubectl -n portfolio get secret api-vault floci-demo sealed-demo
+~~~
+
+**Q183 et Q184.** Le [SealedSecret chiffré](k8s/secrets/sealed-demo.yaml) est lié au contrôleur du laboratoire, au nom et au namespace. Sur un nouveau cluster il faut le régénérer avec `kubeseal`. Le script remplace aussi la valeur Vault, puis lit `secretGeneration` sur [la route de santé Express](nextjs-cv/api/src/server.js). Le passage de 1 à 2 montre que le processus a relu le fichier mis à jour sans afficher sa valeur.
+
+![Synchronisation et changement de génération](evidence/act7/rotation.png)
+
+| Solution | Ce que l’on conserve | Compromis |
+|---|---|---|
+| Secret Kubernetes | Valeur encodée en base64 dans l’objet | Simple, mais il faut contrôler les accès et le chiffrement au repos. |
+| Vault et ESO | Source centrale et référence Git | Rotation automatique, avec un opérateur et une authentification à maintenir. |
+| Sealed Secrets | Document chiffré dans Git | Adapté à GitOps, mais la restauration dépend de la clé privée du contrôleur. |
+
+## 35 · Sécurité continue
+
+**Q185 à Q187.** Le [scénario Trivy](scripts/act7/audit.sh) installe Trivy Operator sur un cluster dédié et cible le namespace `portfolio` avec un témoin Nginx. Ces chiffres concernent cette image de test. L’analyse statique porte sur les vrais manifests du portfolio.
+
+~~~bash
+export RUNNER_TEMP=$(mktemp -d)
+bash scripts/act7/audit.sh
+kubectl get vulnerabilityreports -A
+~~~
+
+Le [rapport](evidence/act7/vulnerabilities.log) pour `library/nginx:stable-alpine` compte 19 entrées de gravité inconnue, dont `CVE-2026-124747` pour BusyBox. Une gravité inconnue mérite une vérification avant de conclure sur le risque. Trivy a également signalé 16 occurrences sur les [manifests](evidence/act7/config.log) et 16 sur la [configuration du cluster de test](evidence/act7/cluster.log).
+
+![Rapport de vulnérabilités Trivy](evidence/act7/vulnerabilities.png)
+
+**Q188 et Q189.** Le [scénario Falco](scripts/act7/falco.sh) installe le moteur eBPF moderne et une [règle de démonstration](k8s/falco.yaml). Elle repère un shell qui exécute le marqueur dans un conteneur jetable.
+
+~~~bash
+bash scripts/act7/falco.sh
+kubectl exec demo -- sh -c 'echo portfolio-lab-marker'
+kubectl logs -n falco ds/falco -c falco --since=2m | grep 'Portfolio Lab Shell'
+~~~
+
+[Alerte enregistrée](evidence/act7/alert.log) le 28 décembre 2026 à 06:54 UTC : `Notice Portfolio demo shell (process=sh container=01570fe65024)` dans le Pod `demo`.
+
+![Détection Falco](evidence/act7/alert.png)
+
+---
+
 # Mini-CV · Activité 6 — Cloud local et infrastructure automatisée
 
 **Maram Miadi · Q106 à Q135 · branche [act6](https://github.com/MaramMiadi/mini-cv/tree/act6)**
