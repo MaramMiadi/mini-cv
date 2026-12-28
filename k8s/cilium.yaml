@@ -1,0 +1,17 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: only-health
+  namespace: flows
+spec:
+  endpointSelector:
+    matchLabels: {app: server}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app: client}
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+          rules:
+            http:
+              - {method: GET, path: "/health"}

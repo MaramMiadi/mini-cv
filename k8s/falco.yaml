@@ -1,0 +1,12 @@
+driver:
+  kind: modern_ebpf
+falco:
+  json_output: true
+customRules:
+  portfolio.yaml: |-
+    - rule: Portfolio Lab Shell
+      desc: Interactive shell exercise on a disposable demo container
+      condition: spawned_process and container and proc.name in (sh, ash) and proc.cmdline contains "portfolio-lab-marker"
+      output: "Portfolio demo shell (process=%proc.name container=%container.id)"
+      priority: NOTICE
+      tags: [portfolio]

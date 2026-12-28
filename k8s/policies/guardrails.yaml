@@ -1,0 +1,28 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: portfolio-guardrails
+  annotations:
+    pod-policies.kyverno.io/autogen-controllers: Deployment
+spec:
+  background: false
+  rules:
+    - name: require-hardened-pods
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [portfolio]
+      validate:
+        failureAction: Enforce
+        message: "Portfolio: explicit version, runAsNonRoot, no privilege, CPU and memory requests and limits required."
+        foreach:
+          - list: "request.object.spec.[containers, initContainers, ephemeralContainers][]"
+            pattern:
+              image: "!*:latest"
+              securityContext:
+                runAsNonRoot: true
+                "=(privileged)": false
+              resources:
+                requests: {cpu: "?*", memory: "?*"}
+                limits: {cpu: "?*", memory: "?*"}

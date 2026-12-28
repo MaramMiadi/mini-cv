@@ -1,0 +1,70 @@
+name: Activity 7
+on:
+  push:
+    branches: [act7]
+    paths-ignore: ['README.md', 'evidence/**', 'k8s/secrets/sealed-demo.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lab:
+    name: K3s / ${{ matrix.task }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [portfolio, hubble, admission, secrets, audit, falco, vagrant]
+    env:
+      TASK: ${{ matrix.task }}
+      KUBECONFIG: /home/runner/.kube/portfolio-lab
+      ANSIBLE_NOCOLOR: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare dedicated Ubuntu runner
+        run: |
+          mkdir -p reports "$HOME/.kube"
+          if [[ "$TASK" != vagrant ]];then
+            command -v ansible-playbook || pipx install ansible-core
+            bash scripts/act7/cluster.sh "$TASK"
+          fi
+      - name: Deploy portfolio
+        if: matrix.task == 'portfolio' || matrix.task == 'secrets'
+        run: bash scripts/act7/deploy.sh
+      - name: Verify scenarios
+        shell: bash
+        run: |
+          case "$TASK" in
+            portfolio) bash scripts/act7/tests.sh | tee reports/tests.log ;;
+            vagrant) bash scripts/act7/setup-vagrant.sh | tee "$RUNNER_TEMP/vm.txt"
+              grep -E 'PLAY RECAP|ok=|Docker version|Ready |Destroying VM|Destroying domain|^portfolio-k3s' "$RUNNER_TEMP/vm.txt" > reports/vm.log ;;
+            *) bash "scripts/act7/$TASK.sh" | tee "reports/result.log" ;;
+          esac
+      - name: Verify HTTPS in Chrome
+        if: always() && matrix.task == 'portfolio' && hashFiles('reports/portfolio.crt') != ''
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb imagemagick xauth
+          pip install selenium
+          xvfb-run -a -s "-screen 0 1440x960x24" python scripts/act7/browser.py
+      - name: Troubleshoot
+        if: failure() && matrix.task != 'vagrant'
+        run: |
+          kubectl get pods -A
+          kubectl get events -A --sort-by=.lastTimestamp | tail -18
+          kubectl -n portfolio logs deploy/api --tail=10 || true
+          kubectl -n falco logs ds/falco -c falco --tail=12 || true
+          kubectl -n trivy-system logs deploy/trivy-operator --tail=5 || true
+      - name: Capture terminal evidence
+        if: always()
+        run: bash scripts/act6/capture.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: act7-${{ matrix.task }}
+          path: |
+            reports/*.log
+            reports/*.png
+            reports/sealed-demo.yaml
