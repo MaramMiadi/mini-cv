@@ -64,7 +64,13 @@ jobs:
         run: |
           mkdir -p reports
           if [[ -f reports/terraform.log ]]; then
-            grep -E 'Terraform v|initialized|valid|Plan:|Apply complete|Destroy complete|portfolio-dev|ACTIVE|State empty' reports/terraform.log >reports/summary.log || true
+            grep -E 'Terraform v|initialized|valid|Plan:|Apply complete|Destroy complete|Creation complete|QueueUrl|ACTIVE|State empty' reports/terraform.log >reports/summary.log || true
+          fi
+          if [[ -f reports/rebuild.log ]]; then
+            grep -E 'Apply complete|PLAY |TASK |ok=|Portfolio Act6|Reconstruction|Destroy complete' reports/rebuild.log >reports/server.log || true
+          fi
+          if [[ -f reports/terragrunt.log ]]; then
+            grep -E 'name +.*portfolio-|Plan: ' reports/terragrunt.log >reports/environments.log || true
           fi
           bash scripts/act6/capture.sh
       - name: Archive the lab results

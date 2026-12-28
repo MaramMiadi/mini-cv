@@ -29,6 +29,7 @@ provider "aws" {
     s3       = var.endpoint
     sqs      = var.endpoint
     dynamodb = var.endpoint
+    kms      = var.endpoint
     sts      = var.endpoint
   }
 }

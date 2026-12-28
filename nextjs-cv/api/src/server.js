@@ -1,6 +1,6 @@
 const express = require("express");
 const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const { z } = require("zod");
 const { PrismaClient } = require("@prisma/client");
 const { profile, projects, skills } = require("./data");

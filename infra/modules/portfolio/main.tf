@@ -18,6 +18,11 @@ resource "aws_sqs_queue" "app" {
   name                    = local.name
   sqs_managed_sse_enabled = true
 }
+resource "aws_kms_key" "table" {
+  description             = "Floci only - ${local.name}"
+  deletion_window_in_days = 7
+  enable_key_rotation     = true
+}
 resource "aws_dynamodb_table" "app" {
   name         = local.name
   billing_mode = "PAY_PER_REQUEST"
@@ -28,6 +33,10 @@ resource "aws_dynamodb_table" "app" {
   }
   point_in_time_recovery {
     enabled = true
+  }
+  server_side_encryption {
+    enabled     = true
+    kms_key_arn = aws_kms_key.table.arn
   }
 }
 output "bucket" {
