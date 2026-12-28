@@ -1,0 +1,27 @@
+---
+- name: Configurer le serveur Nginx créé par Terraform
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Vérifier la cible isolée
+      ansible.builtin.assert:
+        that: server_name == 'portfolio-act6-web'
+    - name: Lire la page actuelle
+      ansible.builtin.command:
+        argv: [docker, exec, "{{ server_name }}", cat, /usr/share/nginx/html/index.html]
+      register: page
+      changed_when: false
+    - name: Installer la page du portfolio
+      ansible.builtin.command:
+        argv: [docker, cp, "{{ playbook_dir }}/index.html", "{{ server_name }}:/usr/share/nginx/html/index.html"]
+      when: page.stdout != lookup('file', playbook_dir + '/index.html')
+      changed_when: true
+    - name: Vérifier le serveur par HTTP
+      ansible.builtin.uri:
+        url: http://127.0.0.1:18086/
+        return_content: true
+      register: result
+      retries: 10
+      delay: 1
+      until: result.status == 200 and 'Portfolio Act6' in result.content
