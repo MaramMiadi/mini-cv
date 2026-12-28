@@ -25,6 +25,11 @@ ip=$(k get svc api -o jsonpath='{.spec.clusterIP}')
 k exec deploy/frontend -- node -e "fetch('http://$ip:4000/api/health').then(r=>{if(!r.ok)process.exit(1);console.log('frontend to api:',r.status)})"
 k apply -f k8s/tests/visitor.yaml
 k wait pod/visitor --for=condition=Ready --timeout=120s
-k exec visitor -- node -e "const c=require('net').connect(4000,'$ip');c.on('connect',()=>process.exit(1));c.on('error',e=>{console.error(e.code);process.exit(['ECONNREFUSED','EHOSTUNREACH','EACCES','ETIMEDOUT','ENETUNREACH'].includes(e.code)?0:2)});c.setTimeout(4000,()=>{console.log('visitor to API timed out');c.destroy()})"
+k exec visitor -- node -e "const c=require('net').connect(4000,'$ip');c.on('connect',()=>process.exit(1));c.on('error',e=>{console.log('visitor to API:',e.code);process.exit(['ECONNREFUSED','EHOSTUNREACH','EACCES','ETIMEDOUT','ENETUNREACH'].includes(e.code)?0:2)});c.setTimeout(4000,()=>{console.log('visitor to API timed out');c.destroy()})"
 k delete pod visitor --wait=false
-k get hpa
+for attempt in {1..30}; do
+  if k get hpa api | grep -Eq '[0-9]+%/70%'; then break; fi
+  sleep 5
+done
+k get hpa | tee reports/hpa.log
+grep -Eq '[0-9]+%/70%' reports/hpa.log

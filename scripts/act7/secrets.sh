@@ -5,10 +5,14 @@ v(){ kubectl -n vault "$@"; }
 helm repo add hashicorp https://helm.releases.hashicorp.com
 helm repo add external-secrets https://charts.external-secrets.io
 helm install vault hashicorp/vault -n vault --create-namespace --set server.dev.enabled=true --set injector.enabled=false --wait
-v create deployment floci --image=floci/floci:2.7.0
-v expose deployment floci --port=4566
-v rollout status deployment/floci --timeout=120s
-helm install eso external-secrets/external-secrets -n eso --create-namespace -f k8s/secrets/eso.yaml --wait
+# On this single-node Flannel lab only expose Floci on the Pod bridge.
+bridge=$(ip -4 -o addr show dev cni0 | awk '{print $4}' | cut -d/ -f1)
+test -n "$bridge"
+endpoint="http://$bridge:4566"
+docker run -d --name act7-floci -p "$bridge:4566:4566" floci/floci:2.7.0
+curl -sS --retry 20 --retry-all-errors --retry-delay 2 "$endpoint/" -o /dev/null
+AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test aws --endpoint-url "$endpoint" --region us-east-1 secretsmanager create-secret --name portfolio-demo --secret-string simulation --query Name
+sed "s|FLOCI_URL|$endpoint|g" k8s/secrets/eso.yaml | helm install eso external-secrets/external-secrets -n eso --create-namespace -f - --wait
 ver=0.41.2
 release="https://github.com/bitnami/sealed-secrets/releases/download/v$ver"
 curl -fsSL --retry 3 "$release/controller.yaml" | kubectl apply -f -
@@ -24,11 +28,6 @@ write_secret
 echo 'path "secret/data/portfolio/api" { capabilities = ["read"] }' | vaultcmd policy write portfolio -
 vaultcmd token create -policy=portfolio -ttl=30m -field=token | k create secret generic vault-reader --from-file=token=/dev/stdin
 k create secret generic local-aws --from-literal=access=test --from-literal=secret=test
-v port-forward svc/floci 14566:4566 >/dev/null &
-pf=$!
-trap 'kill "$pf" 2>/dev/null || true' EXIT
-sleep 4
-AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test aws --endpoint-url http://127.0.0.1:14566 --region us-east-1 secretsmanager create-secret --name portfolio-demo --secret-string simulation --query Name
 k apply -f k8s/secrets/external.yaml
 k wait externalsecret --all --for=condition=Ready --timeout=150s || { k describe externalsecret; exit 1; }
 k get secretstore,externalsecret

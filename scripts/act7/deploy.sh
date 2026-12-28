@@ -6,6 +6,9 @@ k(){ kubectl -n portfolio "$@"; }
 if ! k get secret db-credentials >/dev/null 2>&1; then
   openssl rand -hex 24 | tr -d '\n' | k create secret generic db-credentials --from-file=password=/dev/stdin
 fi
+# Prisma runs migrations on API startup. Start the protected database first.
+k apply -f k8s/base/serviceaccount-portfolio.yaml -f k8s/base/networkpolicy-deny-all.yaml -f k8s/base/networkpolicy-db.yaml
+k apply -f k8s/base/persistentvolumeclaim-db.yaml -f k8s/base/service-db.yaml -f k8s/base/deployment-db.yaml
 helm repo add jetstack https://charts.jetstack.io
 helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --set crds.enabled=true --wait --timeout 5m
 for app in api frontend; do
@@ -14,6 +17,7 @@ for app in api frontend; do
   docker build -t "portfolio/$app:act7" "$dir"
   docker save "portfolio/$app:act7" | sudo k3s ctr images import -
 done
+k rollout status deployment/db --timeout=180s
 kubectl apply -k k8s/base
 for app in db api frontend; do k rollout status "deployment/$app" --timeout=240s; done
 k wait certificate/portfolio --for=condition=Ready --timeout=120s
