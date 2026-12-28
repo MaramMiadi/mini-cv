@@ -133,6 +133,28 @@ Pour la commande curl, définir `IP_DU_NOEUD` avec l’adresse interne du serveu
 
 Le certificat `portfolio` affiche `Ready=True` et cible `portfolio-tls`. Le contrôle HTTPS renvoie `status=ok` et `service=devsecops-api`. L’inventaire de Q142 montre le certificat et les ports 80 et 443.
 
+#### Validation sur la VM Ubuntu 26.04.1 le 28 décembre 2026
+
+La reprise avec `bash scripts/act7/deploy.sh --resume` au commit `2737db2` a validé les trois Deployments. Deux Pods API, un Pod frontend et un Pod PostgreSQL étaient prêts, avec zéro redémarrage. Le PVC de 2 Gi est resté lié. Le HPA indiquait 1 % de CPU pour une cible de 70 % et des bornes de 1 à 5 réplicas.
+
+Extraits de la sortie sur le serveur (Q142, Q143, Q152 et Q155)
+
+~~~text
+service/api        ClusterIP   10.43.123.19    <none>        4000/TCP   10m
+service/db         ClusterIP   10.43.120.180   <none>        5432/TCP   26m
+service/frontend   ClusterIP   10.43.106.24    <none>        3000/TCP   10m
+
+ingress.networking.k8s.io/portfolio   traefik   portfolio.local   192.168.199.166   80, 443   10m
+certificate.cert-manager.io/portfolio   True    portfolio-tls   10m
+
+{"status":"ok","service":"devsecops-api","timestamp":"2026-12-28T18:55:42.756Z"}
+[ 'Mini CV', 'Portfolio Next.js', 'Pipeline Jenkins' ]
+~~~
+
+La réponse JSON provient de la requête HTTPS vers `/api/health` via Traefik. La liste des projets provient d’une seconde requête lancée dans le Pod frontend vers `http://api:4000/api/projects` via le Service Kubernetes.
+
+#### Captures du navigateur en CI
+
 ![Accueil via Traefik en CI](evidence/act7/home.png)
 ![Réponse HTTPS de l’API en CI](evidence/act7/https.png)
 
