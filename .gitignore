@@ -21,3 +21,4 @@ node_modules/
 *.tfbackend
 __pycache__/
 *.retry
+lab/.vagrant/

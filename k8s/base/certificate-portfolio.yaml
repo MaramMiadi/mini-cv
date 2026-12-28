@@ -1,0 +1,11 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: portfolio
+spec:
+  secretName: portfolio-tls
+  dnsNames:
+    - portfolio.local
+  issuerRef:
+    name: local
+    kind: Issuer

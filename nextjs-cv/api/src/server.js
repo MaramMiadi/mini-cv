@@ -59,11 +59,28 @@ const contactLimiter = rateLimit({
   },
 });
 
+// Projected volumes update atomically. Only expose a counter, never the token.
+const fs = require("node:fs");
+let lastToken;
+let secretGeneration = 0;
+function currentGeneration() {
+  const file = "/run/portfolio/token";
+  if (!fs.existsSync(file)) return undefined;
+  const token = fs.readFileSync(file, "utf8").trim();
+  if (!token) throw new Error("Empty projected secret");
+  if (token !== lastToken) {
+    lastToken = token;
+    secretGeneration++;
+  }
+  return secretGeneration;
+}
+
 // Vérification du service API.
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     status: "ok",
     service: "devsecops-api",
+    secretGeneration: currentGeneration(),
     timestamp: new Date().toISOString(),
   });
 });

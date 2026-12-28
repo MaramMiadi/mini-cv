@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: portfolio
+resources:
+  - namespace-portfolio.yaml
+  - configmap-portfolio.yaml
+  - serviceaccount-portfolio.yaml
+  - role-portfolio.yaml
+  - rolebinding-portfolio.yaml
+  - persistentvolumeclaim-db.yaml
+  - service-frontend.yaml
+  - deployment-frontend.yaml
+  - service-api.yaml
+  - deployment-api.yaml
+  - service-db.yaml
+  - deployment-db.yaml
+  - horizontalpodautoscaler-api.yaml
+  - issuer-local.yaml
+  - certificate-portfolio.yaml
+  - ingress-portfolio.yaml
+  - networkpolicy-deny-all.yaml
+  - networkpolicy-frontend.yaml
+  - networkpolicy-api.yaml
+  - networkpolicy-db.yaml
