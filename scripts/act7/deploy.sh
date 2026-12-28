@@ -19,10 +19,21 @@ for app in api frontend; do
   dir=nextjs-cv
   if [[ "$app" == api ]]; then dir+=/api; fi
   docker build -t "portfolio/$app:act7" "$dir"
-  docker save "portfolio/$app:act7" | sudo k3s ctr images import -
 done
 fi
 k rollout status deployment/db --timeout=180s
+# Import just before scheduling. On resume, restore only missing local images.
+for app in api frontend; do
+  image="docker.io/portfolio/$app:act7"
+  if [[ ${1:-} != --resume ]] || ! sudo k3s crictl inspecti "$image" >/dev/null 2>&1; then
+    docker save "portfolio/$app:act7" | sudo k3s ctr -n k8s.io images import --local -
+    for attempt in {1..10}; do
+      if sudo k3s crictl inspecti "$image" >/dev/null 2>&1; then break; fi
+      sleep 1
+    done
+    sudo k3s crictl inspecti "$image" >/dev/null
+  fi
+done
 kubectl apply -k k8s/base
 for app in db api frontend; do k rollout status "deployment/$app" --timeout=240s; done
 k wait certificate/portfolio --for=condition=Ready --timeout=120s

@@ -962,11 +962,34 @@ Sur la VM mono-nœud K3s v1.36.5+k3s1, le PVC de 2 Gi était lié mais le Pod re
 
 Pour ce cas précis, le [profil local](k8s/apparmor/portfolio-db) autorise les signaux entre processus du même profil, y compris son identité empilée ([incident containerd](https://github.com/containerd/containerd/issues/14485)). Le [script](scripts/act7/ubuntu-db.sh) charge ce profil sur le nœud, le sélectionne uniquement pour le conteneur PostgreSQL et recrée le Pod avec son PVC. Le namespace reste en mode restricted. Le profil persiste sous `/etc/apparmor.d/portfolio-db`. En cas de recréation du Deployment depuis la base portable, réappliquer le script si le problème persiste.
 
-Après import des deux images et installation de cert-manager, exécuter depuis la racine du dépôt sur la VM concernée.
+Après construction des deux images et installation de cert-manager, exécuter depuis la racine du dépôt sur la VM concernée. Si PostgreSQL est déjà prêt avec ce profil, passer directement à la reprise.
 
 ```bash
 export KUBECONFIG="$HOME/.kube/portfolio-lab"
 bash scripts/act7/ubuntu-db.sh && bash scripts/act7/deploy.sh --resume
 ```
 
-Critères de validation locale à confirmer — profil en mode enforce, Pod prêt, récupération terminée (`f`), commande SQL `CHECKPOINT` réussie et réponse HTTPS de l’API. Les tests CI Ubuntu 24.04 utilisent le profil par défaut.
+Sur la VM, le profil `portfolio-db//&unconfined (enforce)` est actif. PostgreSQL a terminé la récupération (`pg_is_in_recovery() = f`) et exécuté `CHECKPOINT`. Le PVC de 2 Gi est resté lié au même volume. Les tests CI Ubuntu 24.04 utilisent le profil par défaut.
+
+### Q139–140 — Import local des images sur Ubuntu 26
+
+Les deux images existaient dans Docker mais manquaient dans la liste de K3s. Avec `imagePullPolicy: Never`, les Pods restaient en `ErrImageNeverPull`. La commande suivante a rendu les images visibles dans le namespace containerd `k8s.io`. Le namespace Kubernetes de l’application reste `portfolio`.
+
+```bash
+for app in api frontend; do
+  docker save "portfolio/$app:act7" | sudo k3s ctr -n k8s.io images import --local -
+done
+sudo k3s crictl images | grep portfolio
+sudo k3s kubectl -n portfolio get pods
+```
+
+Résultat observé sur la VM après import
+
+```text
+NAME                        READY   STATUS    RESTARTS   AGE
+api-7665467bcf-ghbkr        1/1     Running   0          6m19s
+db-74b5f9cd9b-kdrrm         1/1     Running   0          6m17s
+frontend-7d888766c6-qqzdw   1/1     Running   0          6m19s
+```
+
+Le [script de déploiement](scripts/act7/deploy.sh) importe désormais les images juste avant la création des Pods et vérifie leur disponibilité avec `crictl inspecti`. En reprise, il réimporte uniquement les images absentes. Pour vérifier ensuite le certificat, la route HTTPS et la lecture des projets depuis le frontend, lancer `bash scripts/act7/deploy.sh --resume` avec le même KUBECONFIG.
