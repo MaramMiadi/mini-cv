@@ -27,7 +27,18 @@ kubectl get nodes
 kubectl get pods -A
 ~~~
 
-![Nœud et pods système après déploiement](evidence/act7/nodes.png)
+**Q137 — Vérification sur la VM Ubuntu 26.04.1 LTS.** Le nœud `ubuntu-server` est `Ready` sous K3s `v1.36.5+k3s1`. Traefik expose les ports 80 et 443 sur `192.168.199.166`. Cette capture précède la création du namespace `portfolio`.
+
+~~~bash
+sudo k3s kubectl get nodes -o wide
+sudo k3s kubectl get pods -A
+sudo k3s kubectl get svc -A
+sudo k3s kubectl get namespaces
+~~~
+
+![Q137 — Cluster K3s local avant déploiement du portfolio](evidence/act7/q137-ubuntu26.webp)
+
+![Nœud et Pods système après déploiement sur Ubuntu 24.04 dans GitHub Actions](evidence/act7/nodes.png)
 
 **Q138 à Q142 — Déploiement.** Le [namespace portfolio](k8s/base/namespace-portfolio.yaml) regroupe les composants ci-dessous. Le [script de déploiement](scripts/act7/deploy.sh) construit les images Docker locales, les importe dans containerd sur le nœud unique puis applique [Kustomize](k8s/base/kustomization.yaml). Les deux images locales utilisent `imagePullPolicy: Never`. Sur plusieurs nœuds, il faudrait les distribuer à chacun ou passer par un registre.
 
