@@ -129,7 +129,19 @@ IP_DU_NOEUD=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.typ
 curl --cacert reports/portfolio.crt --resolve "portfolio.local:443:$IP_DU_NOEUD" https://portfolio.local/api/health
 ~~~
 
-Pour la commande curl, définir `IP_DU_NOEUD` avec l’adresse interne du serveur. Le [test Chrome](scripts/act7/browser.py) associe le nom à l’IP du nœud et limite l’exception de confiance à la clé publique du certificat du labo. Curl vérifie le certificat avec `--cacert`. Pour reproduire depuis Windows, associer l’IP accessible de la VM à `portfolio.local` dans `C:\Windows\System32\drivers\etc\hosts`, vérifier le certificat public exporté depuis la VM, puis ouvrir `https://portfolio.local`. Les captures suivantes proviennent de Chrome sur Ubuntu CI. La capture depuis le PC physique reste à faire.
+Pour la commande curl, définir `IP_DU_NOEUD` avec l’adresse interne du serveur. Le [test Chrome](scripts/act7/browser.py) associe le nom à l’IP du nœud et limite l’exception de confiance à la clé publique du certificat du labo. Curl vérifie le certificat avec `--cacert`.
+
+#### Q152 et Q155 — Accès depuis le PC Windows
+
+Sur le PC physique, le nom `portfolio.local` pointe vers le nœud K3s grâce à cette entrée dans `C:\Windows\System32\drivers\etc\hosts`.
+
+~~~text
+192.168.199.166 portfolio.local
+~~~
+
+Chrome affiche le portfolio à l’adresse `https://portfolio.local`. L’avertissement « Not secure » reste visible. Le certificat autosigné est prêt dans Kubernetes, mais cette capture ne démontre pas que Chrome lui fait confiance. Sur la VM, le test HTTPS ci-dessus a réussi en fournissant explicitement le certificat à curl.
+
+![Portfolio accessible en HTTPS depuis Windows avec avertissement de Chrome](evidence/act7/q152-155-windows.webp)
 
 Le certificat `portfolio` affiche `Ready=True` et cible `portfolio-tls`. Le contrôle HTTPS renvoie `status=ok` et `service=devsecops-api`. L’inventaire de Q142 montre le certificat et les ports 80 et 443.
 
