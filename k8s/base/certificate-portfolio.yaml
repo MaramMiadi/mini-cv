@@ -3,6 +3,9 @@ kind: Certificate
 metadata:
   name: portfolio
 spec:
+  commonName: portfolio.local
+  subject:
+    organizations: [Portfolio Lab]
   secretName: portfolio-tls
   dnsNames:
     - portfolio.local

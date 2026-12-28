@@ -24,7 +24,7 @@ for field in latest privileged root resources; do
     root) filter='.spec.template.spec.containers[0].securityContext.runAsNonRoot=false' ;;
     resources) filter='del(.spec.template.spec.containers[0].resources)' ;;
   esac
-  kubectl create --dry-run=client -f k8s/base/deployment-api.yaml -o json | jq "$filter" > "$RUNNER_TEMP/bad.json"
+  kubectl -n portfolio create --dry-run=client -f k8s/base/deployment-api.yaml -o json | jq "$filter" > "$RUNNER_TEMP/bad.json"
   trial "$field" portfolio "$RUNNER_TEMP/bad.json" 'portfolio-guardrails|require-hardened-pods'
 done
 helm install gatekeeper gatekeeper/gatekeeper -n gatekeeper-system --create-namespace --wait
