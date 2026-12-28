@@ -4,15 +4,16 @@ k(){ kubectl -n portfolio "$@"; }
 v(){ kubectl -n vault "$@"; }
 helm repo add hashicorp https://helm.releases.hashicorp.com
 helm repo add external-secrets https://charts.external-secrets.io
-helm repo add sealed https://bitnami-labs.github.io/sealed-secrets
 helm install vault hashicorp/vault -n vault --create-namespace --set server.dev.enabled=true --set injector.enabled=false --wait
 v create deployment floci --image=floci/floci:2.7.0
 v expose deployment floci --port=4566
 v rollout status deployment/floci --timeout=120s
 helm install eso external-secrets/external-secrets -n eso --create-namespace -f k8s/secrets/eso.yaml --wait
-helm install sealed-secrets-controller sealed/sealed-secrets -n kube-system --set fullnameOverride=sealed-secrets-controller --wait
 ver=0.41.2
-curl -fsSL --retry 3 "https://github.com/bitnami-labs/sealed-secrets/releases/download/v$ver/kubeseal-$ver-linux-amd64.tar.gz" | tar -xz -C "$RUNNER_TEMP" kubeseal
+release="https://github.com/bitnami/sealed-secrets/releases/download/v$ver"
+curl -fsSL --retry 3 "$release/controller.yaml" | kubectl apply -f -
+kubectl -n kube-system rollout status deployment/sealed-secrets-controller --timeout=150s
+curl -fsSL --retry 3 "$release/kubeseal-$ver-linux-amd64.tar.gz" | tar -xz -C "$RUNNER_TEMP" kubeseal
 openssl rand -hex 24 | k create secret generic sealed-demo --from-file=token=/dev/stdin --dry-run=client -o json | "$RUNNER_TEMP/kubeseal" --format yaml >reports/sealed-demo.yaml
 k apply -f reports/sealed-demo.yaml
 k wait sealedsecret/sealed-demo --for=condition=Synced --timeout=90s

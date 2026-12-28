@@ -20,7 +20,7 @@ kubectl create -n portfolio --dry-run=server -f k8s/base/deployment-api.yaml
 for field in latest privileged root resources; do
   case $field in
     latest) filter='.spec.template.spec.containers[0].image="nginx:latest"' ;;
-    privileged) filter='.spec.template.spec.containers[0].securityContext.privileged=true' ;;
+    privileged) filter='.spec.template.spec.containers[0].securityContext |= (del(.allowPrivilegeEscalation) | .privileged=true)' ;;
     root) filter='.spec.template.spec.containers[0].securityContext.runAsNonRoot=false' ;;
     resources) filter='del(.spec.template.spec.containers[0].resources)' ;;
   esac
