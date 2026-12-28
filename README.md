@@ -955,3 +955,18 @@ bash scripts/verify.sh "$(cat reports/frontend.ref)"
 ![Q105 — Rejet avant signature et validation après signature pour les deux images](evidence/cosign.png)
 
 Lors du [troisième essai sur Harbor](https://github.com/MaramMiadi/mini-cv/actions/runs/52154714410/job/161291872987), Buildx a renvoyé le rapport complet au lieu du digest. Cosign a donc rejeté une référence mal formée avant de vérifier la signature. Le [script de publication](scripts/publish.sh) extrait désormais le champ `Digest:` de l’index et exige une seule valeur `sha256:` suivie de 64 caractères hexadécimaux. Le [job corrigé](https://github.com/MaramMiadi/mini-cv/actions/runs/52162979927/job/161301035273) a confirmé le refus des témoins non signés, puis validé les signatures et attestations des deux images de livraison.
+
+### Q150 et Q165 — PostgreSQL sur Ubuntu 26.04.1
+
+Sur la VM mono-nœud K3s v1.36.5+k3s1, le PVC de 2 Gi était lié mais le Pod restait à 0/1. PostgreSQL signalait `could not signal for checkpoint: Permission denied`. Le journal du noyau montrait `comm="postgres"`, `operation="signal"` et `peer="cri-containerd.apparmor.d//&unconfined"`. Allonger la sonde de démarrage ne corrigeait pas le refus.
+
+Pour ce cas précis, le [profil local](k8s/apparmor/portfolio-db) autorise les signaux entre processus du même profil, y compris son identité empilée ([incident containerd](https://github.com/containerd/containerd/issues/14485)). Le [script](scripts/act7/ubuntu-db.sh) charge ce profil sur le nœud, le sélectionne uniquement pour le conteneur PostgreSQL et recrée le Pod avec son PVC. Le namespace reste en mode restricted. Le profil persiste sous `/etc/apparmor.d/portfolio-db`. En cas de recréation du Deployment depuis la base portable, réappliquer le script si le problème persiste.
+
+Après import des deux images et installation de cert-manager, exécuter depuis la racine du dépôt sur la VM concernée.
+
+```bash
+export KUBECONFIG="$HOME/.kube/portfolio-lab"
+bash scripts/act7/ubuntu-db.sh && bash scripts/act7/deploy.sh --resume
+```
+
+Critères de validation locale à confirmer — profil en mode enforce, Pod prêt, récupération terminée (`f`), commande SQL `CHECKPOINT` réussie et réponse HTTPS de l’API. Les tests CI Ubuntu 24.04 utilisent le profil par défaut.

@@ -3,6 +3,10 @@ set -euo pipefail
 mkdir -p reports
 kubectl apply -f k8s/base/namespace-portfolio.yaml
 k(){ kubectl -n portfolio "$@"; }
+if [[ ${1:-} == --resume ]]; then
+  k get secret db-credentials -o name
+  k get pvc db
+else
 if ! k get secret db-credentials >/dev/null 2>&1; then
   openssl rand -hex 24 | tr -d '\n' | k create secret generic db-credentials --from-file=password=/dev/stdin
 fi
@@ -17,6 +21,7 @@ for app in api frontend; do
   docker build -t "portfolio/$app:act7" "$dir"
   docker save "portfolio/$app:act7" | sudo k3s ctr images import -
 done
+fi
 k rollout status deployment/db --timeout=180s
 kubectl apply -k k8s/base
 for app in db api frontend; do k rollout status "deployment/$app" --timeout=240s; done

@@ -1,0 +1,20 @@
+abi <abi/3.0>,
+#include <tunables/global>
+
+# PostgreSQL on a single Ubuntu 26 K3s node. See containerd issue 14485.
+profile portfolio-db flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  file,
+  network,
+  signal (receive) peer=unconfined,
+  signal (receive) peer=runc,
+  signal (receive) peer=crun,
+  signal (send,receive) peer=portfolio-db,
+  signal (send,receive) peer="portfolio-db//&unconfined",
+
+  deny mount,
+  deny /proc/** wklx,
+  deny /proc/{kcore,sysrq-trigger} r,
+  deny /sys/** wklx,
+  deny /sys/{firmware,kernel/security,devices/virtual/powercap}/** r,
+}
