@@ -1,3 +1,271 @@
+# Mini-CV · Activité 6 — Cloud local et infrastructure automatisée
+
+**Maram Miadi · Q106 à Q135 · branche [act6](https://github.com/MaramMiadi/mini-cv/tree/act6)**
+
+Le formulaire du portfolio enregistre un contact dans PostgreSQL puis publie une notification dans SQS. Floci émule les services AWS sur le port 4566. Terraform et Ansible permettent de reconstruire un serveur de démonstration et de vérifier son contenu par HTTP.
+
+[Cloud local](https://github.com/MaramMiadi/mini-cv/blob/act6/README.md#cloud-local) · [Terraform](https://github.com/MaramMiadi/mini-cv/blob/act6/README.md#terraform) · [État et sécurité](https://github.com/MaramMiadi/mini-cv/blob/act6/README.md#état-et-sécurité) · [Reconstruction](https://github.com/MaramMiadi/mini-cv/blob/act6/README.md#reconstruction) · [Activité 5](https://github.com/MaramMiadi/mini-cv/blob/act6/README.md#devsecops-portfolio---maram-miadi)
+
+Les essais ont tourné dans des machines Ubuntu 24.04 éphémères de GitHub Actions, avec Docker et des identifiants fictifs. Les captures montrent les journaux des jobs ouverts dans un terminal Xterm par le [script de capture](scripts/act6/capture.sh). Les artefacts contiennent aussi les journaux complets. [Premier essai avec erreur volontaire](https://github.com/MaramMiadi/mini-cv/actions/runs/52239284975) · [Validation après correction](https://github.com/MaramMiadi/mini-cv/actions/runs/52240219605).
+
+## Cloud local
+
+### Q106 — Démarrer Floci
+
+Depuis la racine du dépôt, sous Bash Linux x86_64, installer Docker, AWS CLI v2, jq, curl, zip et unzip. Utiliser une machine de test isolée. Pour la Lambda de Q112, Floci crée un conteneur à partir du socket Docker. Ce montage donne accès au démon Docker de la machine. L'omettre ainsi que les options réseau pour les exercices sans Lambda.
+
+```bash
+docker network create floci-lab
+docker run -d --name floci -p 127.0.0.1:4566:4566 \
+  --network floci-lab -e FLOCI_SERVICES_DOCKER_NETWORK=floci-lab \
+  -v /var/run/docker.sock:/var/run/docker.sock floci/floci:2.7.0
+docker ps --filter name=floci
+```
+
+Le conteneur `floci` est passé à `Up Less than a second (health: starting)` avec `127.0.0.1:4566->4566/tcp`. Le test STS suivant confirme que le service répond.
+
+![Q106 — Image, état et port Docker](evidence/act6/docker.png)
+
+### Q107 — Profil local
+
+Le [script du profil](scripts/act6/env.sh) exécute l'équivalent de `aws configure --profile floci` avec les valeurs `test`, `test` et `us-east-1`. Il isole les fichiers AWS dans `.act6/`. Les parenthèses limitent ces variables au sous-shell.
+
+```bash
+(
+  source scripts/act6/env.sh
+  aws --profile floci --endpoint-url http://localhost:4566 sts get-caller-identity
+)
+```
+
+STS renvoie le compte fictif `000000000000` et l'ARN `arn:aws:iam::000000000000:root`.
+
+### Q108 à Q113 — Manipuler les services
+
+Exécuter les deux scripts dans l'ordre. [cloud.sh](scripts/act6/cloud.sh) contrôle les réponses de chaque service. [lambda.sh](scripts/act6/lambda.sh) prépare l'archive et valide le JSON d'invocation.
+
+```bash
+bash scripts/act6/cloud.sh
+bash scripts/act6/lambda.sh
+```
+
+**Q108 et Q109.** Voici les commandes S3 pour refaire le transfert séparément. `localaws` ajoute le profil et l'endpoint de Q107 à chaque commande.
+
+```bash
+(
+  source scripts/act6/env.sh
+  name="portfolio-demo-$(date +%s)-$$"
+  localaws s3 mb "s3://$name"
+  echo "Portfolio Activity 6" > .act6/source.txt
+  localaws s3 cp .act6/source.txt "s3://$name/contact.txt"
+  localaws s3 cp "s3://$name/contact.txt" .act6/copy.txt
+  cmp .act6/{source,copy}.txt && sha256sum .act6/{source,copy}.txt
+)
+```
+
+Résultat du premier essai — `make_bucket: portfolio-demo-1798439163-2251`. Les deux fichiers de 21 octets ont la même empreinte SHA-256. Le suffixe change à chaque exécution.
+
+| Question | Opération | Résultat contrôlé |
+|---|---|---|
+| Q110 | SQS, création de file, envoi et lecture longue | Message reçu exactement égal à `Bonjour Floci` |
+| Q111 | DynamoDB, clé texte `id`, trois écritures puis lecture cohérente | `Ansible`, `Docker` et `Terraform` |
+| Q112 | [Lambda Node.js 22](scripts/act6/index.js), gestionnaire `index.handler` | `statusCode=200` et `body="Bonjour Floci"` |
+| Q113 | Secrets Manager, création puis relecture d'une valeur fictive | Égalité contrôlée sans imprimer la valeur dans le journal |
+
+![Q107 à Q111 et Q113 — Résultats AWS CLI](evidence/act6/cloud.png)
+![Q112 — Invocation Lambda](evidence/act6/lambda.png)
+
+### Q114 — De la requête Express à SQS
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant E as Express
+    participant P as PostgreSQL
+    participant S as Floci SQS
+    C->>E: POST /api/contact
+    E->>P: Enregistrer via Prisma
+    P-->>E: Identifiant
+    E->>S: contact.saved et identifiant
+    E-->>C: HTTP 201
+```
+
+Le [module de notification](nextjs-cv/api/src/notify.js) envoie uniquement le type d'événement et l'identifiant. Le nom, l'adresse électronique et le message restent dans PostgreSQL. Sans `FLOCI_ENDPOINT`, l'envoi est désactivé. Une panne SQS après l'insertion ne doit pas conduire à créer le contact en double. Cette version ne garantit pas la retransmission des notifications perdues.
+
+Le [test d'intégration](nextjs-cv/api/tests/floci.test.js) vérifie le statut 201, compare le contenu de la file à `{"event":"contact.saved","id":1}` pour le premier contact, puis acquitte le message.
+
+![Q114 — Création du contact et lecture SQS](evidence/act6/contact.png)
+
+### Q115 et Q116 — Compose et GitHub Actions
+
+Le [complément Compose](nextjs-cv/floci.yml) ajoute Floci au réseau du portfolio. Le service `queue-init` crée la file `contact` avant le démarrage de l'API. Libérer le port 4566 avant de changer de méthode. La suppression du conteneur de démonstration sans volume efface ses données. Terminer les essais Terraform avant de le supprimer.
+
+```bash
+# Seulement pour le conteneur jetable de Q106
+docker rm -f floci
+docker network rm floci-lab
+# Pour une base neuve. Réutiliser le mot de passe existant si la base existe.
+export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+docker compose -f nextjs-cv/docker-compose.yml -f nextjs-cv/floci.yml up -d --build
+docker compose -f nextjs-cv/docker-compose.yml -f nextjs-cv/floci.yml ps -a
+```
+
+Dans le [workflow Activity 6](.github/workflows/act6.yml), le job `integration` utilise Floci et PostgreSQL comme services. Il installe les dépendances, génère le client Prisma, applique les migrations et lance Vitest sous Node.js 22. Aucun compte AWS n'est requis.
+
+### Q117 — Quel environnement choisir ?
+
+| Critère | Floci | LocalStack | AWS réel |
+|---|---|---|---|
+| Licence | MIT | Conditions de l'édition et de l'abonnement, dont une offre Hobby non commerciale | Contrat de services AWS |
+| Services | S3, SQS, DynamoDB, Lambda, STS, Secrets Manager et KMS utilisés ici | Catalogue AWS émulé selon l'offre | Services disponibles dans la région choisie |
+| Fidélité | Pratique pour tester les appels locaux | Comportement à vérifier par API et version | Référence pour IAM, quotas, réseau et performances |
+| Coût | Calcul et stockage de la machine | Machine et éventuelle licence | Facturation selon les ressources et l'usage |
+| CI | Docker sans compte AWS | Vérifier les droits CI et le jeton de l'offre | Compte isolé, rôle temporaire, budget et nettoyage |
+
+Sources — [Licence Floci](https://github.com/floci-io/floci/blob/main/LICENSE), [Docker et Floci](https://floci.io/floci/configuration/docker/), [licences LocalStack](https://docs.localstack.cloud/aws/licensing/), [tarification AWS](https://aws.amazon.com/pricing/).
+
+## Terraform
+
+### Q118 et Q119 — Installation et fichiers
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+bash scripts/act6/install.sh terraform
+terraform version
+```
+
+Le [script d'installation](scripts/act6/install.sh) vérifie la somme SHA-256 de l'archive avant extraction. La version utilisée est Terraform 1.14.5.
+
+![Q118 — Version Linux amd64](evidence/act6/version.png)
+
+| Fichier | Rôle |
+|---|---|
+| [providers.tf](infra/providers.tf) | Provider AWS 5.x, endpoints locaux S3, SQS, STS, DynamoDB et KMS, backend S3 |
+| [main.tf](infra/main.tf) | Appel du module portfolio |
+| [variables.tf](infra/variables.tf) | Restriction aux trois environnements et à l'endpoint local |
+| [outputs.tf](infra/outputs.tf) | Nom du bucket créé |
+| [Module portfolio](infra/modules/portfolio/main.tf) | Bucket, protection des accès publics, file SQS, clé KMS et table DynamoDB |
+
+### Q120 à Q123 — Planifier, créer, contrôler et détruire
+
+Avec une instance Floci neuve et le port 4566 disponible pour elle, exécuter `bash scripts/act6/iac.sh terraform dev`. Ce [script](scripts/act6/iac.sh) inclut le test concurrent de Q128. Il refuse un bucket applicatif déjà présent. Pour étudier les étapes manuellement, utiliser cette variante sur une autre instance vierge, sans le test de verrou.
+
+```bash
+(
+  set -euo pipefail
+  source scripts/act6/env.sh
+  localaws s3 mb s3://portfolio-tf-state
+  localaws s3api put-bucket-versioning --bucket portfolio-tf-state \
+    --versioning-configuration Status=Enabled
+  cd infra
+  terraform init -reconfigure -backend-config=key=terraform/dev/terraform.tfstate
+  terraform fmt -recursive
+  terraform validate
+  terraform plan -var-file=dev.tfvars -out=run.tfplan
+  terraform apply run.tfplan
+  localaws s3api list-buckets --query 'Buckets[].Name'
+  localaws sqs get-queue-url --queue-name portfolio-dev
+  localaws dynamodb describe-table --table-name portfolio-dev --query 'Table.TableStatus'
+  terraform destroy -var-file=dev.tfvars
+  terraform state list
+)
+```
+
+**Résultats en CI.** Q120 — `validate` réussit et le plan annonce 5 créations. Q121 — `Apply complete! Resources: 5 added, 0 changed, 0 destroyed.` Q122 — S3 contient `portfolio-dev`, SQS renvoie `http://localhost:4566/000000000000/portfolio-dev` et DynamoDB répond `ACTIVE`. Q123 — `Destroy complete! Resources: 6 destroyed.` La sixième ressource est la sonde temporaire ajoutée en Q128. Le state ne référence plus aucune ressource. Le bucket du backend reste disponible jusqu’à l’arrêt du laboratoire.
+
+![Q120 à Q123 — Terraform et contrôles AWS CLI](evidence/act6/summary.png)
+
+## État et sécurité
+
+### Q124 et Q125 — Un module, trois environnements
+
+Le même module reçoit `environment` depuis [dev.tfvars](infra/dev.tfvars), [staging.tfvars](infra/staging.tfvars) ou [prod.tfvars](infra/prod.tfvars). La commande `bash scripts/act6/iac.sh terraform staging` utilise les noms `portfolio-staging` et la clé `terraform/staging/terraform.tfstate`. Même `prod` reste une simulation locale. Les trois plans ont été vérifiés avec Terragrunt en Q132.
+
+### Q126 à Q128 — State distant et verrouillage
+
+Le state relie une adresse Terraform comme `module.portfolio.aws_s3_bucket.app` à l'identifiant réel de la ressource. Terraform s'en sert pour calculer ce qui doit changer. Il peut contenir des données sensibles et reste hors Git, tout comme les plans.
+
+Le script crée d'abord le bucket versionné `portfolio-tf-state` hors du module afin qu'il survive au `destroy` applicatif. Le [backend S3](https://developer.hashicorp.com/terraform/language/backend/s3) utilise `use_lockfile = true`. Le state est distant par rapport au processus Terraform, mais cette instance Floci reste éphémère. Supprimer le conteneur sans persistance supprime aussi son historique.
+
+1. Un premier `apply` lance une [sonde](infra/lock.tf) de 35 secondes avec `hold_lock=true`.
+2. AWS CLI confirme l'existence de `terraform/dev/terraform.tfstate.tflock` dans S3.
+3. Un second `terraform plan -lock-timeout=0s` échoue avec `Error acquiring the state lock` et `412 PreconditionFailed`. La CI exige cette erreur précise, attend la fin du premier processus puis détruit les ressources.
+
+![Q128 — Refus du plan concurrent et identité du verrou](evidence/act6/lock.png)
+
+### Q129 et Q130 — Détecter une configuration dangereuse
+
+Le [job Checkov](scripts/act6/scan.sh) analyse le code Terraform en lecture seule. Son périmètre est limité aux quatre contrôles S3 relatifs aux accès publics. Rejouer avec `bash scripts/act6/scan.sh`.
+
+Au [premier passage en échec](https://github.com/MaramMiadi/mini-cv/actions/runs/52239284975/job/161544804309), le [cas volontairement incorrect](scripts/act6/unsafe.tf.example) désactivait les quatre protections. Checkov a signalé `CKV_AWS_53`, `54`, `55` et `56`. Le fichier n'a jamais été appliqué. Il est désormais conservé hors du répertoire analysé avec le suffixe `.example`. Les quatre protections sont activées dans le module et le [nouveau contrôle](https://github.com/MaramMiadi/mini-cv/actions/runs/52240219605/job/161547738209) passe.
+
+![Q130 — Journal du job Checkov en échec, quatre contrôles refusés](evidence/act6/checkov.png)
+
+### Q131 à Q133 — Comparer les approches
+
+Chaque outil utilise sa propre instance Floci jetable, comme la matrice CI. Les outils ne doivent pas gérer les mêmes ressources simultanément.
+
+```bash
+# Q131
+bash scripts/act6/install.sh tofu
+bash scripts/act6/iac.sh tofu dev
+
+# Q132
+bash scripts/act6/install.sh terragrunt
+bash scripts/act6/other.sh terragrunt
+
+# Q133, avec la CLI Pulumi et Python 3 installés
+python3 -m venv .act6/venv
+source .act6/venv/bin/activate
+pip install 'pulumi>=3,<4' 'pulumi-aws>=7,<8'
+bash scripts/act6/other.sh pulumi
+```
+
+| Outil | Manière de décrire l'infrastructure | Résultat du laboratoire |
+|---|---|---|
+| Terraform | HCL déclaratif, module et variables | Plan, application, test du verrou S3 et destruction |
+| OpenTofu 1.11.5 | Même HCL pour cet exemple, CLI `tofu` | Cycle complet avec un state distinct sous `tofu/dev/` |
+| Pulumi | [Programme Python](pulumi/__main__.py), provider et stack | Création de `pulumi-demo`, lecture de l'URL SQS avec AWS CLI, puis destruction des ressources de la stack |
+
+[Terragrunt](infra/terragrunt.hcl) orchestre Terraform. La boucle de [other.sh](scripts/act6/other.sh) change `LAB_ENV` et en déduit à la fois les paramètres et la clé du backend. Elle calcule trois plans sans créer de ressources applicatives.
+
+![Q131 — Fin du cycle OpenTofu](evidence/act6/tofu.png)
+![Q132 — Plans dev, staging et prod](evidence/act6/environments.png)
+![Q133 — File Pulumi et destruction](evidence/act6/pulumi.png)
+
+## Reconstruction
+
+### Q134 — Configurer un serveur Docker avec Ansible
+
+```mermaid
+flowchart LR
+    T[Terraform] -->|crée| D[Conteneur Nginx]
+    T -->|server_name| A[Ansible]
+    A -->|copie si nécessaire| D
+    A -->|GET sur le port 18086| H{HTTP 200 et contenu attendu}
+    H -->|oui| V[Déploiement validé]
+    H -->|non| F[Échec du job]
+```
+
+La [configuration serveur](infra/server/main.tf) utilise le moteur Docker existant et publie Nginx sur `127.0.0.1:18086`. Le [playbook](ansible/act6.yml) contrôle le nom du conteneur, compare la page à [index.html](ansible/index.html), la copie si nécessaire et vérifie la présence de `Portfolio Act6` par HTTP. Le serveur de démonstration est indépendant de Harbor et du portfolio en cours d'exploitation.
+
+### Q135 — Détruire et reconstruire
+
+Prévoir Terraform, Docker et `ansible-playbook`. Le [script](scripts/act6/rebuild.sh) gère uniquement le serveur de Q134. Les ressources Floci de Q121 sont nettoyées par leur propre cycle Q123.
+
+```bash
+bash scripts/act6/rebuild.sh cycle
+# Pour laisser le serveur actif et l'inspecter séparément
+bash scripts/act6/rebuild.sh up
+curl -fsS http://127.0.0.1:18086/
+bash scripts/act6/rebuild.sh down
+```
+
+Le cycle déploie, détruit, contrôle que le state est vide et que le conteneur a disparu, puis reconstruit et nettoie à nouveau. **Durée mesurée — 1 949 ms** pour le second `apply`, la configuration Ansible et le contrôle HTTP. L'initialisation et le premier téléchargement de l'image sont exclus. L'image reste en cache sur le runner. Le temps dépend de la machine.
+
+![Q134 et Q135 — Deux déploiements, récapitulatif Ansible et durée](evidence/act6/server.png)
+
+---
+
 # DevSecOps Portfolio — Maram Miadi
 
 **Activité 5 · Questions 70 à 105**
