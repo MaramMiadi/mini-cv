@@ -143,6 +143,10 @@ Chrome affiche le portfolio à l’adresse `https://portfolio.local`. L’averti
 
 ![Portfolio accessible en HTTPS depuis Windows avec avertissement de Chrome](evidence/act7/q152-155-windows.webp)
 
+Sur le même hôte, Traefik dirige `/api/health` vers le Service `api` sur le port 4000. Depuis Windows, Express a répondu avec `"status":"ok"` et `"service":"devsecops-api"` le 28 décembre 2026 à 19 h 04 UTC. Cette route sert aussi aux sondes de l’API (Q156 à Q158).
+
+![Q152 et Q156 — Réponse JSON de l’API sur https://portfolio.local/api/health depuis Windows](evidence/act7/q152-api-windows.webp)
+
 Le certificat `portfolio` affiche `Ready=True` et cible `portfolio-tls`. Le contrôle HTTPS renvoie `status=ok` et `service=devsecops-api`. L’inventaire de Q142 montre le certificat et les ports 80 et 443.
 
 #### Validation sur la VM Ubuntu 26.04.1 le 28 décembre 2026
