@@ -17,3 +17,8 @@ node_modules/
 .env
 *.key
 *.pem
+.act6/
+*.tfplan
+*.tfbackend
+__pycache__/
+*.retry

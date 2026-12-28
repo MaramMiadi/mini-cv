@@ -4,6 +4,7 @@ const rateLimit = require("express-rate-limit");
 const { z } = require("zod");
 const { PrismaClient } = require("@prisma/client");
 const { profile, projects, skills } = require("./data");
+const notify = require("./notify");
 
 // CSRF justification:
 // This API does not use cookie-based authentication or sessions.
@@ -109,6 +110,7 @@ app.post("/api/contact", contactLimiter, async (req, res, next) => {
       },
     });
 
+    await notify(contact.id).catch(() => console.warn("Notification SQS indisponible"));
     // Ne jamais renvoyer le contenu du message ou l'adresse e-mail.
     return res.status(201).json({
       message: "Votre message a été enregistré avec succès.",

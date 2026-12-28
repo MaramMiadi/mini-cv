@@ -1,0 +1,22 @@
+services:
+  floci:
+    image: floci/floci:2.7.0
+    ports:
+      - "127.0.0.1:4566:4566"
+    networks: [portfolio-net]
+  queue-init:
+    image: amazon/aws-cli:latest
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+    command: ["--endpoint-url", "http://floci:4566", "sqs", "create-queue", "--queue-name", "contact"]
+    depends_on: [floci]
+    restart: "on-failure:5"
+    networks: [portfolio-net]
+  api:
+    environment:
+      FLOCI_ENDPOINT: http://floci:4566
+    depends_on:
+      queue-init:
+        condition: service_completed_successfully
