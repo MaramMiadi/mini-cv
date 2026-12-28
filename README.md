@@ -215,7 +215,7 @@ kubectl -n portfolio get sealedsecret
 kubectl -n portfolio get secret api-vault floci-demo sealed-demo
 ~~~
 
-**Q183 et Q184.** Le [SealedSecret chiffré](k8s/secrets/sealed-demo.yaml) est lié au contrôleur du laboratoire, au nom et au namespace. Sur un nouveau cluster il faut le régénérer avec `kubeseal`. Le script remplace aussi la valeur Vault, puis lit `secretGeneration` sur [la route de santé Express](nextjs-cv/api/src/server.js). Le passage de 1 à 2 montre que le processus a relu le fichier mis à jour sans afficher sa valeur.
+**Q183 et Q184.** Le [SealedSecret chiffré](k8s/secrets/sealed-demo.yaml) est lié au contrôleur du laboratoire, au nom et au namespace. Sur un nouveau cluster il faut le régénérer avec `kubeseal`. Gitleaks a signalé le texte chiffré dans spec.encryptedData.token. La [dérogation](.gitleaksignore) cible seulement la ligne 9 du commit ccec3be. Les modifications futures restent analysées. Le script remplace aussi la valeur Vault, puis lit `secretGeneration` sur [la route de santé Express](nextjs-cv/api/src/server.js). Le passage de 1 à 2 montre que le processus a relu le fichier mis à jour sans afficher sa valeur.
 
 ![Synchronisation et changement de génération](evidence/act7/rotation.png)
 
