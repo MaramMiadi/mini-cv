@@ -1,0 +1,117 @@
+name: Activity 6
+on:
+  push:
+    branches: [act6]
+    paths-ignore: ['README.md', 'evidence/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lab:
+    name: Act6 / ${{ matrix.task }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [cloud, terraform, tofu, terragrunt, pulumi, rebuild, checkov]
+    env:
+      TASK: ${{ matrix.task }}
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare isolated lab
+        run: |
+          mkdir -p reports
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          case "$TASK" in
+            rebuild) bash scripts/act6/install.sh terraform; command -v ansible-playbook || pipx install ansible-core ;;
+            terraform|tofu|terragrunt) bash scripts/act6/install.sh "$TASK" | tee reports/version.log ;;
+            pulumi)
+              python3 -m venv .act6/venv
+              .act6/venv/bin/pip install -q 'pulumi>=3,<4' 'pulumi-aws>=7,<8'
+              echo "$PWD/.act6/venv/bin" >> "$GITHUB_PATH"
+              pulumi version ;;
+          esac
+      - name: Start local AWS emulator
+        if: matrix.task != 'checkov' && matrix.task != 'rebuild'
+        run: |
+          opts=()
+          if [[ "$TASK" == cloud ]]; then
+            docker network create floci-lab
+            opts=(--network floci-lab -e FLOCI_SERVICES_DOCKER_NETWORK=floci-lab -v /var/run/docker.sock:/var/run/docker.sock)
+          fi
+          docker run -d --name floci -p 127.0.0.1:4566:4566 "${opts[@]}" floci/floci:2.7.0
+          docker ps --filter name=floci --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' | tee reports/docker.log
+      - name: Execute and verify
+        shell: bash
+        run: |
+          case "$TASK" in
+            cloud) bash scripts/act6/cloud.sh ;;
+            terraform|tofu) bash scripts/act6/iac.sh "$TASK" dev ;;
+            terragrunt|pulumi) bash scripts/act6/other.sh "$TASK" ;;
+            rebuild) bash scripts/act6/rebuild.sh ;;
+            checkov) bash scripts/act6/scan.sh ;;
+          esac 2>&1 | tee "reports/$TASK.log"
+      - name: Invoke Node.js Lambda
+        if: matrix.task == 'cloud'
+        shell: bash
+        run: bash scripts/act6/lambda.sh 2>&1 | tee reports/lambda.log
+      - name: Capture terminal results
+        if: always()
+        run: |
+          mkdir -p reports
+          if [[ -f reports/terraform.log ]]; then
+            grep -E 'Terraform v|initialized|valid|Plan:|Apply complete|Destroy complete|portfolio-dev|ACTIVE|State empty' reports/terraform.log >reports/summary.log || true
+          fi
+          bash scripts/act6/capture.sh
+      - name: Archive the lab results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: act6-${{ matrix.task }}
+          path: |
+            reports/*.log
+            reports/*.png
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      floci:
+        image: floci/floci:2.7.0
+        ports: ['4566:4566']
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: local-demo
+          POSTGRES_DB: portfolio
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:local-demo@127.0.0.1:5432/portfolio
+      FLOCI_ENDPOINT: http://127.0.0.1:4566
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Contact to SQS
+        shell: bash
+        run: |
+          mkdir -p reports
+          cd nextjs-cv/api
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npm test -- tests/floci.test.js --reporter=verbose 2>&1 | tee ../../reports/contact.log
+      - if: always()
+        run: bash scripts/act6/capture.sh
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: act6-contact
+          path: reports/
