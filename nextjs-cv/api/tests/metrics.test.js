@@ -1,0 +1,20 @@
+const request = require("supertest");
+const express = require("express");
+const { install } = require("../src/metrics");
+it("counts only business requests and propagates correlation IDs", async () => {
+  const app = express();
+  install(app);
+  app.get("/ok", (_, res) => res.sendStatus(200));
+  app.get("/failure", (_, res) => res.sendStatus(503));
+  const client = request(app);
+  const id = require("node:crypto").randomUUID();
+  await client.get("/ok").set("x-correlation-id", id).expect("x-correlation-id", id);
+  await client.get("/failure").expect(503);
+  await client.get("/api/health");
+  await client.get("/metrics");
+  const { text } = await client.get("/metrics").expect(200);
+  expect(text).toContain("portfolio_requests_total 2");
+  expect(text).toContain("portfolio_errors_total 1");
+  expect(text).toContain("portfolio_duration_seconds_count 2");
+  expect(text).not.toContain(id);
+});

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: portfolio
+description: Next.js, Express et PostgreSQL pour un namespace dédié
+version: 0.1.0
+appVersion: "act8"
+type: application

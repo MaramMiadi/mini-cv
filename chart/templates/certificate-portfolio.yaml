@@ -1,0 +1,17 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: portfolio
+spec:
+  commonName: {{ .Values.ingress.host | quote }}
+  subject:
+    organizations: [Portfolio Lab]
+  secretName: portfolio-tls
+  dnsNames:
+    - {{ .Values.ingress.host | quote }}
+  issuerRef:
+    name: local
+    kind: Issuer
+
+{{- end }}

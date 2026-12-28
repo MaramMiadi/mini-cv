@@ -1,0 +1,19 @@
+frontend:
+  image: 192.168.199.166:8443/portfolio/frontend
+  tag: v1
+api:
+  image: 192.168.199.166:8443/portfolio/api
+  tag: v1
+replicas:
+  api: 1
+  frontend: 1
+imagePullSecret: harbor-read
+ingress:
+  enabled: true
+  className: traefik
+  host: helm.portfolio.local
+resources:
+  api: &budget
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {cpu: "1", memory: 512Mi}
+  frontend: *budget

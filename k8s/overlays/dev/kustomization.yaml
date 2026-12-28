@@ -1,0 +1,72 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: portfolio-dev
+resources:
+  - ../../base
+replicas:
+  - name: frontend
+    count: 1
+  - name: api
+    count: 1
+patches:
+  - target:
+      kind: Namespace
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /metadata/name
+        value: portfolio-dev
+  - target:
+      kind: RoleBinding
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /subjects/0/namespace
+        value: portfolio-dev
+  - target:
+      kind: ConfigMap
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /data/API_URL
+        value: http://api.portfolio-dev.svc.cluster.local:4000
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: api
+    patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+  - target:
+      kind: Certificate
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /spec/dnsNames/0
+        value: dev.portfolio.local
+  - target:
+      kind: Ingress
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: dev.portfolio.local
+  - target:
+      kind: Ingress
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /spec/rules/0/host
+        value: dev.portfolio.local
+  - target:
+      kind: Certificate
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /spec/commonName
+        value: dev.portfolio.local
+images:
+  - name: docker.io/portfolio/api
+    newTag: act8
+  - name: docker.io/portfolio/frontend
+    newTag: act8

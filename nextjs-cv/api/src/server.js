@@ -1,3 +1,4 @@
+require("./telemetry");
 const express = require("express");
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
@@ -19,6 +20,8 @@ const prisma = new PrismaClient();
 
 app.disable("x-powered-by");
 app.use(helmet());
+const metrics = require("./metrics");
+metrics.install(app);
 app.use(express.json({ limit: "10kb", strict: true }));
 
 // Validation stricte des messages de contact.
@@ -115,7 +118,7 @@ app.post("/api/contact", contactLimiter, async (req, res, next) => {
       });
     }
 
-    const contact = await prisma.contactMessage.create({
+    const contact = await metrics.insert(() => prisma.contactMessage.create({
       data: {
         name: result.data.name,
         email: result.data.email,
@@ -125,7 +128,7 @@ app.post("/api/contact", contactLimiter, async (req, res, next) => {
         id: true,
         createdAt: true,
       },
-    });
+    }));
 
     await notify(contact.id).catch(() => console.warn("Notification SQS indisponible"));
     // Ne jamais renvoyer le contenu du message ou l'adresse e-mail.

@@ -5,7 +5,7 @@ export default function NotFound() {
     <section className="section">
       <div className="container">
         <h1>Page introuvable</h1>
-        <p>Ce projet n'existe pas ou a été déplacé.</p>
+        <p>Ce projet n&apos;existe pas ou a été déplacé.</p>
         <p>
           <Link href="/projects">Retour aux projets</Link>
         </p>

@@ -1,0 +1,63 @@
+name: Activity 8
+on:
+  push:
+    branches: [act8]
+    paths-ignore: ['README.md', 'evidence/**', 'docs/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  delivery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KUBECONFIG: /home/runner/.kube/portfolio-lab
+      ANSIBLE_NOCOLOR: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: K3s and cert-manager
+        run: |
+          mkdir -p "$HOME/.kube" reports
+          command -v ansible-playbook || pipx install ansible-core
+          bash scripts/act7/cluster.sh portfolio
+          helm repo add jetstack https://charts.jetstack.io
+          helm install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --set crds.enabled=true --wait
+      - name: Load application images into K3s
+        run: |
+          docker build -t portfolio/api:act8 nextjs-cv/api
+          docker build -t portfolio/frontend:act8 nextjs-cv
+          for app in api frontend; do
+            docker save "portfolio/$app:act8" | sudo k3s ctr -n k8s.io images import --local -
+            sudo k3s crictl inspecti "docker.io/portfolio/$app:act8" >/dev/null
+          done
+      - name: Install, upgrade, rollback and apply DEV
+        run: bash scripts/act8/lab.sh
+      - name: Exercise the staging API
+        run: |
+          source scripts/act8/prepare.sh
+          prepare portfolio-staging
+          kubectl apply -k k8s/overlays/staging
+          kubectl -n portfolio-staging rollout status deploy/api --timeout=5m
+          kubectl -n portfolio-staging port-forward svc/api 14000:4000 &
+          pf=$!
+          trap 'kill "$pf" || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused http://127.0.0.1:14000/api/health
+          docker run --rm --network host -i -e BASE_URL=http://127.0.0.1:14000 grafana/k6:1.4.2 run - < monitoring/staging.js | tee reports/k6.log
+          curl -fsS http://127.0.0.1:14000/metrics | tee reports/metrics.log
+      - name: Observe pod replacement
+        run: bash scripts/act8/replace.sh
+      - if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl get events -A --sort-by=.lastTimestamp | tail -20
+      - if: always()
+        run: bash scripts/act6/capture.sh
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: act8-delivery
+          path: |
+            reports/*.log
+            reports/*.png

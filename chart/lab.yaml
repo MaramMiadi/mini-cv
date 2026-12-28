@@ -1,0 +1,3 @@
+frontend: {image: docker.io/portfolio/frontend, tag: act8}
+api: {image: docker.io/portfolio/api, tag: act8}
+imagePullSecret: ""

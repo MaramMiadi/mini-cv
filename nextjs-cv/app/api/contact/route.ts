@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { context, propagation, trace } from "@opentelemetry/api";
 
 
 export async function POST(request: NextRequest) {
@@ -19,13 +20,20 @@ export async function POST(request: NextRequest) {
   }
 
   const apiUrl = process.env.API_URL || "http://localhost:4000";
+  const correlationId = crypto.randomUUID();
+  const span = trace.getActiveSpan();
+  span?.setAttribute("correlation.id", correlationId);
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "x-correlation-id": correlationId,
+  };
+  propagation.inject(context.active(), headers);
+  console.log(JSON.stringify({ correlationId, traceId: span?.spanContext().traceId, route: "/api/contact" }));
 
   try {
     const response = await fetch(`${apiUrl}/api/contact`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify(body),
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
@@ -35,6 +43,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data, {
       status: response.status,
+      headers: { "x-correlation-id": correlationId },
     });
   } catch {
     return NextResponse.json(
@@ -44,7 +53,7 @@ export async function POST(request: NextRequest) {
           message: "Le service de contact est temporairement indisponible.",
         },
       },
-      { status: 502 }
+      { status: 502, headers: { "x-correlation-id": correlationId } }
     );
   }
 }
