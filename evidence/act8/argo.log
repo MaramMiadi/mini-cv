@@ -1,0 +1,20 @@
+NAME                   SYNC STATUS   HEALTH STATUS
+portfolio-dev          Synced        Healthy
+portfolio-production   Synced        Healthy
+portfolio-staging      Synced        Healthy
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+api        1/1     1            1           9s
+db         1/1     1            1           34s
+frontend   2/2     2            2           9s
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+api        2/2     2            2           14s
+db         1/1     1            1           34s
+frontend   2/2     2            2           14s
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+api        3/3     3            3           14s
+db         1/1     1            1           34s
+frontend   3/3     3            3           14s
+NAME                   REVISION
+portfolio-dev          e83741de8d35a4f6aa40673677a93d851740fccd
+portfolio-production   e83741de8d35a4f6aa40673677a93d851740fccd
+portfolio-staging      e83741de8d35a4f6aa40673677a93d851740fccd

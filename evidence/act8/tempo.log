@@ -1,0 +1,19 @@
+@opentelemetry/instrumentation-express
+middleware - helmetMiddleware
+middleware - <anonymous>
+middleware - jsonParser
+request handler
+@opentelemetry/instrumentation-http
+POST /api/contact
+portfolio
+INSERT contact_messages
+next.js
+load route module
+resolve page components
+prepare route module
+load app route module
+executing api route (app) /api/contact
+start response
+POST /api/contact
+@vercel/otel/fetch
+fetch POST http://api.gitops-dev.svc.cluster.local:4000/api/contact

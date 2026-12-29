@@ -1,0 +1,6 @@
+APPLICATION            REVISION                                   SYNC     HEALTH
+portfolio-dev          e83741de8d35a4f6aa40673677a93d851740fccd   Synced   Healthy
+portfolio-production   e83741de8d35a4f6aa40673677a93d851740fccd   Synced   Healthy
+portfolio-staging      e83741de8d35a4f6aa40673677a93d851740fccd   Synced   Healthy
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+frontend   2/2     2            2           4m48s

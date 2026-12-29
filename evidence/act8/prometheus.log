@@ -1,0 +1,18 @@
+[
+  {
+    "metric": {
+      "__name__": "portfolio_requests_total",
+      "container": "api",
+      "endpoint": "http",
+      "instance": "10.42.0.57:4000",
+      "job": "api",
+      "namespace": "gitops-dev",
+      "pod": "api-766f655c7c-srksh",
+      "service": "api"
+    },
+    "value": [
+      1798543036.071,
+      "29"
+    ]
+  }
+]

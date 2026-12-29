@@ -1,0 +1,3 @@
+{"correlationId":"12bec258-3475-4f07-b8a0-40911d29032d","traceId":"b6e70acc92cc565e4f5536d69e420287","route":"/api/contact"}
+
+{"correlationId":"12bec258-3475-4f07-b8a0-40911d29032d","traceId":"b6e70acc92cc565e4f5536d69e420287","method":"POST","route":"/api/contact","status":201,"seconds":0.055252729}

@@ -2,6 +2,8 @@
 
 **Maram Miadi · Q190 à Q242** · [Code act8](https://github.com/MaramMiadi/mini-cv/tree/act8) · [État désiré](https://github.com/MaramMiadi/devsecops-portfolio-gitops) · [Workflow](.github/workflows/act8.yml)
 
+Le [workflow du 29 décembre](https://github.com/MaramMiadi/mini-cv/actions/runs/52507500803) a réussi sur le commit 7b76f88. Le [guide Ubuntu](docs/act8-laboratoire.md) détaille les validations restantes sur Harbor et Jenkins.
+
 Le [premier essai sur K3s](https://github.com/MaramMiadi/mini-cv/actions/runs/52503513414) a validé le cycle Helm, DEV, le remplacement d’un Pod et les seuils k6 sur STAGING. Les [cinq contrôles CI](https://github.com/MaramMiadi/mini-cv/actions/runs/52503513454) ont réussi. Les captures ci-dessous reproduisent les sorties du runner Ubuntu 24.04, conservées dans [evidence/act8](evidence/act8). Les tests locaux de cette CI utilisent des images importées dans containerd. La livraison signée dépend du réseau privé du laboratoire.
 
 ## 36 · Helm, Q190 à Q195
@@ -96,7 +98,20 @@ bash scripts/act8/rejection.sh 52154714410-3-frontend
 
 Le [test K3s sur GitHub](https://github.com/MaramMiadi/mini-cv/actions/runs/52505735527/job/162438757795) a synchronisé les trois applications et ramené le frontend DEV de deux réplicas à un en cinq secondes après une modification manuelle. La [révision GitOps suivante](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/e83741d) passe la consigne DEV à deux. La CI substitue les images locales aux références Harbor et utilise le profil du runner.
 
-Q204 reste à prouver avec le message de refus réel. Le [test](scripts/act8/rejection.sh) échoue si le refus vient de TLS ou du registre. Q205–207 et Q211–215 utilisent un [ApplicationSet](delivery/applications.yaml) avec synchronisation automatique, self-healing et conservation des ressources retirées de Git. Chaque environnement possède ses propres Services, base et hôte. Pour Q208, depuis un clone propre du **second dépôt** après la première livraison, relever le nombre initial, enregistrer la modification puis attendre Synced et Healthy à la nouvelle révision avant Q209.
+**Q207 et Q215.** Les trois applications générées par l’ApplicationSet sont Synced et Healthy.
+
+![Applications Argo CD](evidence/act8/applications.png)
+
+**Q208.** Ces relevés proviennent de deux clusters CI successifs. Ils montrent les états avant et après le commit, sans mesurer le délai de propagation sur un cluster permanent. Les blocs du premier relevé correspondent à DEV, STAGING puis PRODUCTION. La supervision a ensuite échoué sur ce premier essai. Le second confirme le passage de 1/1 à 2/2 en DEV à la révision e83741d.
+
+![Avant, un frontend DEV](evidence/act8/argo-before.png)
+![Après, deux frontends DEV](evidence/act8/revision.png)
+
+**Q209.** Argo CD corrige la modification manuelle entre les relevés à 14 et 19 secondes.
+
+![Retour à la consigne Git](evidence/act8/healing.png)
+
+Q204 reste à prouver avec le message de refus réel. Le [test](scripts/act8/rejection.sh) échoue si le refus vient de TLS ou du registre. Q205–207 et Q211–215 utilisent un [ApplicationSet](delivery/applications.yaml) avec synchronisation automatique, self-healing et conservation des ressources retirées de Git. Chaque environnement possède ses propres Services, base et hôte. Pour reproduire le passage historique de un à deux en Q208, adapter la cible si DEV compte déjà deux réplicas. Depuis un clone propre du **second dépôt** après la première livraison, relever le nombre initial, enregistrer la modification puis attendre Synced et Healthy à la nouvelle révision avant Q209.
 
 ```bash
 kubectl -n gitops-dev get deploy frontend
@@ -147,6 +162,10 @@ portfolio_errors_total 0
 portfolio_duration_seconds_count 90
 ```
 
+**Q221, Q223 et Q224.** [Prometheus](evidence/act8/prometheus.log) a relevé 29 requêtes sur le Pod API de DEV au moment de la collecte. La capture montre les premiers points sur une fenêtre de dix minutes. Ce test bref ne permet pas de conclure sur la disponibilité à long terme.
+
+![Grafana, ressources K3s et métriques HTTP](evidence/act8/dashboard.png)
+
 Q225 · Le [test de remplacement](scripts/act8/replace.sh) a supprimé le Pod API DEV terminé par 58j8l. Son remplaçant gl9qf était prêt avec zéro redémarrage. Un Pod recréé change de nom, son compteur de redémarrages repart de zéro. Une baisse très brève peut échapper à la collecte.
 
 ![Q225 · Remplacement sur K3s](evidence/act8/replacement.png)
@@ -161,6 +180,16 @@ kubectl -n gitops-dev port-forward svc/frontend 13000:3000
 curl -i http://localhost:13000/api/contact -H 'Content-Type: application/json' \
   -d '{"name":"Test Portfolio","email":"test@example.org","message":"Exercice de corrélation locale"}'
 ```
+
+### Q230 et Q233 — Suivre un envoi du formulaire
+
+Dans la fenêtre du graphique HTTP, le filtre Loki retrouve deux [entrées](evidence/act8/loki.log) portant le même correlationId, 12bec258-3475-4f07-b8a0-40911d29032d. Express a répondu HTTP 201 en 55 ms. La métrique agrège les requêtes, le journal identifie celle du formulaire.
+
+![Grafana et Loki, deux lignes pour la requête](evidence/act8/correlation.png)
+
+Le traceId b6e70acc92cc565e4f5536d69e420287 relie ces lignes à [la trace Tempo](evidence/act8/tempo.log). Le span INSERT contact_messages mesure l’appel Prisma depuis Express. La durée totale côté Next.js inclut aussi l’appel HTTP vers l’API. La CI a ouvert la trace avec son identifiant.
+
+![Trace Next.js, Express et PostgreSQL](evidence/act8/trace.png)
 
 ## 45 · Disponibilité et alertes, Q234 à Q237
 
