@@ -12,15 +12,24 @@ if [[ $mode == all ]]; then
   kubectl get crd certificates.cert-manager.io
   sudo grep -Fx 'portfolio-db (enforce)' /sys/kernel/security/apparmor/profiles
 fi
-helm repo add kyverno https://kyverno.github.io/kyverno/
-helm repo update kyverno
+chart=${KYVERNO_CHART:-kyverno/kyverno}
+if [[ $chart == kyverno/kyverno ]]; then
+  helm repo add kyverno https://kyverno.github.io/kyverno/
+  helm repo update kyverno
+fi
 # Kyverno 1.20 no longer enforces kyverno.io/v1 ClusterPolicy.
 bundle=$(mktemp)
 trap 'rm -f "$bundle"' EXIT
 cat /etc/ssl/certs/ca-certificates.crt > "$bundle"
 openssl x509 -in "$ca" >> "$bundle"
-helm upgrade --install kyverno kyverno/kyverno --version 3.9.2 -n kyverno \
-  --create-namespace --wait --timeout 10m --set-file global.caCertificates.data="$bundle"
+# Single-node lab: keep the full trust bundle outside the Helm release Secret.
+trust=/etc/rancher/k3s/portfolio-kyverno-ca.crt
+sudo install -o root -g root -m 0644 "$bundle" "$trust"
+helm upgrade --install kyverno "$chart" --version 3.9.2 -n kyverno \
+  --create-namespace --reset-values --wait --timeout 10m \
+  --set global.image.registry=ghcr.io \
+  --set-string global.caCertificates.volume.hostPath.path="$trust" \
+  --set global.caCertificates.volume.hostPath.type=File
 if [[ $mode == --kyverno-only ]]; then
   bash scripts/act8/harbor-read.sh kyverno gitops-dev
 else
