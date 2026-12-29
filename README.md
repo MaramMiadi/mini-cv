@@ -98,7 +98,21 @@ bash scripts/act8/harbor-read.sh
 kubectl -n gitops-dev get secret harbor-read
 ```
 
-Cette commande prépare uniquement DEV. La présence du Secret doit être complétée par un test de téléchargement depuis K3s.
+**Q201–202 — Téléchargement vérifié sur ubuntu-server.** Avant l’activation de Kyverno, le Pod de test a demandé à K3s de récupérer l’image privée de l’API de la release v1.0.0 avec le Secret `harbor-read` dans DEV.
+
+```bash
+kubectl -n gitops-dev run harbor-test \
+  --image=192.168.199.166:8443/portfolio/api@sha256:32bb76d46a2880a7afe509610f08d21a9d00b5cd6dd8bd3845abece5b3b24d44 \
+  --image-pull-policy=Always --restart=Never \
+  --overrides='{"spec":{"imagePullSecrets":[{"name":"harbor-read"}]}}' \
+  --command -- node --version
+kubectl -n gitops-dev wait --for=jsonpath='{.status.phase}'=Succeeded pod/harbor-test --timeout=120s
+kubectl -n gitops-dev get pod harbor-test
+kubectl -n gitops-dev describe pod harbor-test | tail -15
+kubectl -n gitops-dev logs harbor-test
+```
+
+Le kubelet a confirmé le téléchargement de 149 561 959 octets en 2,317 s. Le Pod a terminé en état `Completed` avec zéro redémarrage et a affiché `v22.24.0`. La commande lance uniquement Node.js pour vérifier l’image. Le contrôle de signature à l’admission fait l’objet des Q203–204.
 
 **Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture sélectionné au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
 
