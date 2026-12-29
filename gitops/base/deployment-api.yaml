@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+        serve: yes
+    spec:
+      serviceAccountName: portfolio
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: docker.io/portfolio/api:bootstrap
+          ports:
+            - containerPort: 4000
+              name: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+            runAsUser: 1000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          envFrom:
+            - configMapRef:
+                name: portfolio
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: password
+            - name: DATABASE_URL
+              value: postgresql://portfolio_user:$(POSTGRES_PASSWORD)@db:5432/portfolio
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: 4000
+            failureThreshold: 36
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 4000
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 4000
+            periodSeconds: 20
+          imagePullPolicy: Always
+          command:
+            - node
+            - src/server.js
+      imagePullSecrets:
+        - name: harbor-read

@@ -1,0 +1,26 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata: {name: portfolio-signatures}
+spec:
+  background: false
+  validationFailureAction: Enforce
+  rules:
+    - name: require-cosign
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [gitops-dev, gitops-staging, gitops-production]
+      verifyImages:
+        - imageReferences: ["192.168.199.166:8443/portfolio/*"]
+          required: true
+          mutateDigest: true
+          verifyDigest: true
+          imageRegistryCredentials:
+            secrets: [harbor-read]
+          attestors:
+            - count: 1
+              entries:
+                - keys:
+                    publicKeys: |-
+                      PUBLIC_KEY_HERE

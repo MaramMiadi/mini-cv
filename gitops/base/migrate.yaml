@@ -1,0 +1,56 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  activeDeadlineSeconds: 240
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      serviceAccountName: portfolio
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: docker.io/portfolio/api:bootstrap
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+            runAsUser: 1000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          envFrom:
+            - configMapRef:
+                name: portfolio
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: password
+            - name: DATABASE_URL
+              value: postgresql://portfolio_user:$(POSTGRES_PASSWORD)@db:5432/portfolio
+          imagePullPolicy: Always
+          command:
+            - ./node_modules/.bin/prisma
+            - migrate
+            - deploy
+      imagePullSecrets:
+        - name: harbor-read
+      restartPolicy: Never

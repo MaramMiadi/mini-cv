@@ -1,0 +1,344 @@
+{
+  "title": "Portfolio · K3s et API",
+  "uid": "portfolio8",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "env",
+        "type": "custom",
+        "query": "gitops-dev,gitops-staging,gitops-production",
+        "current": {
+          "text": "gitops-dev",
+          "value": "gitops-dev"
+        },
+        "options": [
+          {
+            "value": "gitops-dev",
+            "text": "gitops-dev",
+            "selected": true
+          },
+          {
+            "value": "gitops-staging",
+            "text": "gitops-staging",
+            "selected": false
+          },
+          {
+            "value": "gitops-production",
+            "text": "gitops-production",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "correlation",
+        "type": "textbox",
+        "label": "Correlation ID",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "title": "CPU · cœurs",
+      "id": 1,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(namespace) (rate(container_cpu_usage_seconds_total{namespace=~\"gitops-dev|gitops-staging|gitops-production\",container!=\"\",container!=\"POD\"}[5m]))",
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "links": [
+            {
+              "title": "Logs de cet environnement",
+              "url": "/d/portfolio8/portfolio?from=${__from}&to=${__to}&var-env=${__field.labels.namespace}&viewPanel=9"
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "title": "Mémoire",
+      "id": 2,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(namespace) (container_memory_working_set_bytes{namespace=~\"gitops-dev|gitops-staging|gitops-production\",container!=\"\",container!=\"POD\"})",
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "links": [
+            {
+              "title": "Logs de cet environnement",
+              "url": "/d/portfolio8/portfolio?from=${__from}&to=${__to}&var-env=${__field.labels.namespace}&viewPanel=9"
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "title": "Pods actifs",
+      "id": 3,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(namespace) (kube_pod_status_phase{namespace=~\"gitops-dev|gitops-staging|gitops-production\",phase=\"Running\"})",
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "links": [
+            {
+              "title": "Logs de cet environnement",
+              "url": "/d/portfolio8/portfolio?from=${__from}&to=${__to}&var-env=${__field.labels.namespace}&viewPanel=9"
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "title": "Redémarrages · 15 min",
+      "id": 4,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(namespace) (increase(kube_pod_container_status_restarts_total{namespace=~\"gitops-dev|gitops-staging|gitops-production\"}[15m]))",
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "links": [
+            {
+              "title": "Logs de cet environnement",
+              "url": "/d/portfolio8/portfolio?from=${__from}&to=${__to}&var-env=${__field.labels.namespace}&viewPanel=9"
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "title": "HTTP · requêtes/s",
+      "id": 5,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(namespace) (rate(portfolio_requests_total{namespace=~\"gitops-dev|gitops-staging|gitops-production\"}[5m]))",
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "links": [
+            {
+              "title": "Logs de cet environnement",
+              "url": "/d/portfolio8/portfolio?from=${__from}&to=${__to}&var-env=${__field.labels.namespace}&viewPanel=9"
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "title": "Erreurs 5xx",
+      "id": 6,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(namespace) (rate(portfolio_errors_total{namespace=~\"gitops-dev|gitops-staging|gitops-production\"}[5m])) / sum by(namespace) (rate(portfolio_requests_total{namespace=~\"gitops-dev|gitops-staging|gitops-production\"}[5m]))",
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "links": [
+            {
+              "title": "Logs de cet environnement",
+              "url": "/d/portfolio8/portfolio?from=${__from}&to=${__to}&var-env=${__field.labels.namespace}&viewPanel=9"
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "title": "Latence p95",
+      "id": 7,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95,sum by(namespace,le)(rate(portfolio_duration_seconds_bucket{namespace=~\"gitops-dev|gitops-staging|gitops-production\"}[5m])))",
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "links": [
+            {
+              "title": "Logs de cet environnement",
+              "url": "/d/portfolio8/portfolio?from=${__from}&to=${__to}&var-env=${__field.labels.namespace}&viewPanel=9"
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "title": "Disponibilité sur 5 min",
+      "id": 8,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - sum by(namespace) (rate(portfolio_errors_total{namespace=~\"gitops-dev|gitops-staging|gitops-production\"}[5m])) / sum by(namespace) (rate(portfolio_requests_total{namespace=~\"gitops-dev|gitops-staging|gitops-production\"}[5m]))",
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "links": [
+            {
+              "title": "Logs de cet environnement",
+              "url": "/d/portfolio8/portfolio?from=${__from}&to=${__to}&var-env=${__field.labels.namespace}&viewPanel=9"
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "type": "logs",
+      "title": "Journaux · ouvrir traceId pour Tempo",
+      "datasource": {
+        "type": "loki",
+        "uid": "portfolio-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{namespace=\"$env\",app=~\"api|frontend\"} |= \"$correlation\" | json"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 12
+      }
+    }
+  ]
+}

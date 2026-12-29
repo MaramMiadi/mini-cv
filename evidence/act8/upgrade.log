@@ -1,0 +1,6 @@
+NAME                        READY   STATUS    RESTARTS      AGE
+api-544fbc5744-qft94        1/1     Running   2 (25s ago)   28s
+api-544fbc5744-zqc4h        1/1     Running   0             6s
+db-57594498c5-b6lmf         1/1     Running   0             28s
+frontend-6cd5dc7fd4-cgszk   1/1     Running   0             6s
+frontend-6cd5dc7fd4-dklkw   1/1     Running   0             28s

@@ -1,0 +1,60 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gitops-production
+resources:
+  - ../../base
+replicas:
+  - name: frontend
+    count: 3
+  - name: api
+    count: 3
+patches:
+  - target:
+      kind: RoleBinding
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /subjects/0/namespace
+        value: gitops-production
+  - target:
+      kind: ConfigMap
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /data/API_URL
+        value: http://api.gitops-production.svc.cluster.local:4000
+  - target:
+      kind: Certificate
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /spec/dnsNames/0
+        value: production.gitops.portfolio.local
+  - target:
+      kind: Ingress
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: production.gitops.portfolio.local
+  - target:
+      kind: Ingress
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /spec/rules/0/host
+        value: production.gitops.portfolio.local
+  - target:
+      kind: Certificate
+      name: portfolio
+    patch: |
+      - op: replace
+        path: /spec/commonName
+        value: production.gitops.portfolio.local
+images:
+  - name: docker.io/portfolio/api
+    newTag: bootstrap
+    newName: 192.168.199.166:8443/portfolio/api
+  - name: docker.io/portfolio/frontend
+    newTag: bootstrap
+    newName: 192.168.199.166:8443/portfolio/frontend

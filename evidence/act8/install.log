@@ -1,0 +1,15 @@
+NAME: portfolio
+LAST DEPLOYED: Tue Dec 29 10:45:07 2026
+NAMESPACE: portfolio-helm
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+NAME                            READY   STATUS    RESTARTS      AGE
+pod/api-544fbc5744-qft94        1/1     Running   2 (19s ago)   22s
+pod/db-57594498c5-b6lmf         1/1     Running   0             22s
+pod/frontend-6cd5dc7fd4-dklkw   1/1     Running   0             22s
+
+NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/api        ClusterIP   10.43.210.84    <none>        4000/TCP   22s
+service/db         ClusterIP   10.43.59.18     <none>        5432/TCP   22s
+service/frontend   ClusterIP   10.43.226.186   <none>        3000/TCP   22s

@@ -1,0 +1,8 @@
+NAME                   READY   STATUS    RESTARTS      AGE
+api-85d46df95c-58j8l   1/1     Running   2 (71s ago)   75s
+pod "api-85d46df95c-58j8l" deleted from portfolio-dev namespace
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "api" successfully rolled out
+pod/api-85d46df95c-gl9qf condition met
+NAME                   READY   STATUS    RESTARTS   AGE
+api-85d46df95c-gl9qf   1/1     Running   0          6s

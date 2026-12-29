@@ -1,0 +1,48 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: portfolio, namespace: monitoring, labels: {release: lab}}
+spec:
+  namespaceSelector:
+    matchNames: [gitops-dev, gitops-staging, gitops-production]
+  selector:
+    matchLabels: {app: api}
+  endpoints:
+    - {port: http, path: /metrics, interval: 15s}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: {name: portfolio, namespace: monitoring, labels: {release: lab}}
+spec:
+  groups:
+    - name: portfolio
+      rules:
+        - record: portfolio:availability:ratio5m
+          expr: 1 - sum by(namespace) (rate(portfolio_errors_total{namespace=~"gitops-dev|gitops-staging|gitops-production"}[5m])) / sum by(namespace) (rate(portfolio_requests_total{namespace=~"gitops-dev|gitops-staging|gitops-production"}[5m]))
+        - alert: PortfolioAvailabilityLow
+          expr: portfolio:availability:ratio5m < 0.99
+          for: 2m
+          labels: {severity: warning}
+          annotations:
+            summary: "Moins de 99 % de réponses sans erreur serveur dans {{ $labels.namespace }}"
+            runbook_url: https://github.com/MaramMiadi/mini-cv/blob/act8/docs/runbook-availability.md
+        - alert: PortfolioTargetDown
+          expr: (max(up{namespace="gitops-dev",service="api"}) == 0) or absent(up{namespace="gitops-dev",service="api"})
+          for: 3m
+          labels: {severity: critical, namespace: gitops-dev}
+          annotations:
+            summary: "Aucune cible API disponible dans gitops-dev"
+            runbook_url: https://github.com/MaramMiadi/mini-cv/blob/act8/docs/runbook-availability.md
+        - alert: PortfolioTargetDown
+          expr: (max(up{namespace="gitops-staging",service="api"}) == 0) or absent(up{namespace="gitops-staging",service="api"})
+          for: 3m
+          labels: {severity: critical, namespace: gitops-staging}
+          annotations:
+            summary: "Aucune cible API disponible dans gitops-staging"
+            runbook_url: https://github.com/MaramMiadi/mini-cv/blob/act8/docs/runbook-availability.md
+        - alert: PortfolioTargetDown
+          expr: (max(up{namespace="gitops-production",service="api"}) == 0) or absent(up{namespace="gitops-production",service="api"})
+          for: 3m
+          labels: {severity: critical, namespace: gitops-production}
+          annotations:
+            summary: "Aucune cible API disponible dans gitops-production"
+            runbook_url: https://github.com/MaramMiadi/mini-cv/blob/act8/docs/runbook-availability.md

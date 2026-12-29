@@ -9,7 +9,7 @@ permissions:
 jobs:
   delivery:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       KUBECONFIG: /home/runner/.kube/portfolio-lab
       ANSIBLE_NOCOLOR: '1'
@@ -48,6 +48,10 @@ jobs:
           curl -fsS http://127.0.0.1:14000/metrics | tee reports/metrics.log
       - name: Observe pod replacement
         run: bash scripts/act8/replace.sh
+      - name: ApplicationSet and self-healing on disposable K3s
+        run: bash scripts/act8/ci-argo.sh
+      - name: Prometheus Loki and Tempo
+        run: bash scripts/act8/ci-observe.sh
       - if: failure()
         run: |
           kubectl get pods -A

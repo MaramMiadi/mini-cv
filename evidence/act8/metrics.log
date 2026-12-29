@@ -1,0 +1,22 @@
+# HELP portfolio_requests_total Completed application requests
+# TYPE portfolio_requests_total counter
+portfolio_requests_total 90
+
+# HELP portfolio_errors_total Server errors (5xx)
+# TYPE portfolio_errors_total counter
+portfolio_errors_total 0
+
+# HELP portfolio_duration_seconds Application latency
+# TYPE portfolio_duration_seconds histogram
+portfolio_duration_seconds_bucket{le="0.005"} 90
+portfolio_duration_seconds_bucket{le="0.025"} 90
+portfolio_duration_seconds_bucket{le="0.05"} 90
+portfolio_duration_seconds_bucket{le="0.1"} 90
+portfolio_duration_seconds_bucket{le="0.25"} 90
+portfolio_duration_seconds_bucket{le="0.5"} 90
+portfolio_duration_seconds_bucket{le="1"} 90
+portfolio_duration_seconds_bucket{le="2.5"} 90
+portfolio_duration_seconds_bucket{le="5"} 90
+portfolio_duration_seconds_bucket{le="+Inf"} 90
+portfolio_duration_seconds_sum 0.03060390599999999
+portfolio_duration_seconds_count 90

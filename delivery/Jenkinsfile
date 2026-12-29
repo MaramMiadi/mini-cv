@@ -1,0 +1,46 @@
+pipeline {
+  agent { label 'portfolio-lab' }
+  options { disableConcurrentBuilds(); timeout(time: 55, unit: 'MINUTES'); skipDefaultCheckout() }
+  stages {
+    stage('Sources') {
+      steps { deleteDir(); checkout scm; sh 'mkdir -p reports' }
+    }
+    stage('Frontend') { steps { dir('nextjs-cv') { sh 'npm ci && npm test && npm audit --audit-level=high' } } }
+    stage('API') { steps { sh 'bash scripts/act8/test-api.sh' } }
+    stage('Sécurité') {
+      steps { sh 'gitleaks git --redact . && semgrep scan --config auto --error nextjs-cv' }
+    }
+    stage('Images') {
+      steps { sh 'docker build -t portfolio/frontend:$BUILD_NUMBER nextjs-cv && docker build -t portfolio/api:$BUILD_NUMBER nextjs-cv/api' }
+    }
+    stage('Trivy et SBOM') {
+      steps { sh '''for app in frontend api; do
+        trivy image --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "portfolio/$app:$BUILD_NUMBER"
+        syft "docker:portfolio/$app:$BUILD_NUMBER" -o "spdx-json=reports/$app.spdx.json"
+      done''' }
+    }
+    stage('Signer et publier') {
+      steps {
+        withCredentials([usernamePassword(credentialsId:'harbor-write', usernameVariable:'ROBOT', passwordVariable:'TOKEN'),
+                         file(credentialsId:'cosign-key',variable:'SIGN_KEY'), file(credentialsId:'cosign-pub',variable:'PUB'),
+                         string(credentialsId:'cosign-password',variable:'COSIGN_PASSWORD')]) {
+          sh 'bash scripts/act8/sign.sh'
+        }
+      }
+    }
+    stage('GitOps DEV') { steps { promote('dev') } }
+    stage('GitOps STAGING') { steps { promote('staging') } }
+    stage('Performance STAGING') {
+      steps { withCredentials([file(credentialsId:'lab-read',variable:'KUBECONFIG')]) { sh 'bash scripts/act8/gate.sh' } }
+    }
+    stage('GitOps PRODUCTION') { steps { promote('production') } }
+  }
+  post { always { archiveArtifacts artifacts:'reports/*', allowEmptyArchive:true } }
+}
+def promote(String target) {
+  sshagent(credentials:['gitops-write']) {
+    withCredentials([file(credentialsId:'lab-read',variable:'KUBECONFIG')]) {
+      sh "bash scripts/act8/promote.sh ${target}"
+    }
+  }
+}

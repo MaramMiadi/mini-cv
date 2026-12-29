@@ -1,0 +1,29 @@
+namespace/portfolio-dev configured
+serviceaccount/portfolio created
+role.rbac.authorization.k8s.io/portfolio created
+rolebinding.rbac.authorization.k8s.io/portfolio created
+configmap/portfolio created
+service/api created
+service/db created
+service/frontend created
+persistentvolumeclaim/db created
+deployment.apps/api created
+deployment.apps/db created
+deployment.apps/frontend created
+horizontalpodautoscaler.autoscaling/api created
+certificate.cert-manager.io/portfolio created
+issuer.cert-manager.io/local created
+ingress.networking.k8s.io/portfolio created
+networkpolicy.networking.k8s.io/api created
+networkpolicy.networking.k8s.io/db created
+networkpolicy.networking.k8s.io/deny-all created
+networkpolicy.networking.k8s.io/frontend created
+NAME                           READY   STATUS    RESTARTS      AGE
+pod/api-85d46df95c-58j8l       1/1     Running   2 (17s ago)   21s
+pod/db-57594498c5-xvcmx        1/1     Running   0             21s
+pod/frontend-5d74df94d-5wtqc   1/1     Running   0             21s
+
+NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/api        ClusterIP   10.43.201.85    <none>        4000/TCP   21s
+service/db         ClusterIP   10.43.153.197   <none>        5432/TCP   21s
+service/frontend   ClusterIP   10.43.3.45      <none>        3000/TCP   21s
