@@ -52,6 +52,9 @@ jobs:
         run: bash scripts/act8/ci-argo.sh
       - name: Prometheus Loki and Tempo
         run: bash scripts/act8/ci-observe.sh
+      - name: Capture Argo CD and Grafana
+        if: always() && !cancelled()
+        run: bash scripts/act8/screens.sh
       - if: failure()
         run: |
           kubectl get pods -A

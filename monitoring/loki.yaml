@@ -14,7 +14,7 @@ loki:
         index: {prefix: portfolio_, period: 24h}
 singleBinary:
   replicas: 1
-  persistence: {enabled: false}
+  persistence: {enabled: true, size: 1Gi}
 backend: {replicas: 0}
 read: {replicas: 0}
 write: {replicas: 0}

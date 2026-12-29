@@ -1,0 +1,9 @@
+dc9bc46316da9bc90aaa8a1b49081fd67477a45d { poweredByHeader: 'default', headers: {} }
+dd0cf5970ad678d6a193966d32f02b807fd0afa5 {
+  poweredByHeader: false,
+  headers: {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+  }
+}

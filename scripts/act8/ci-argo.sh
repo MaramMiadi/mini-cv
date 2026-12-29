@@ -32,6 +32,7 @@ for i in {1..80}; do
   if kubectl -n argocd get applications -o json | jq -e '(.items|length)==3 and all(.items[]; .status.sync.status=="Synced" and .status.health.status=="Healthy")'; then
     kubectl -n argocd get applications | tee reports/argo.log
     for e in dev staging production; do kubectl -n "gitops-$e" get deploy | tee -a reports/argo.log; done
+    kubectl -n argocd get applications -o custom-columns='NAME:.metadata.name,REVISION:.status.sync.revision' | tee -a reports/argo.log
     bash scripts/act8/self-heal.sh | tee reports/healing.log
     exit 0
   fi

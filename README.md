@@ -1,3 +1,192 @@
+# Mini-CV · Activité 8 — Livraison GitOps et observabilité
+
+**Maram Miadi · Q190 à Q242** · [Code act8](https://github.com/MaramMiadi/mini-cv/tree/act8) · [État désiré](https://github.com/MaramMiadi/devsecops-portfolio-gitops) · [Workflow](.github/workflows/act8.yml)
+
+Le [premier essai sur K3s](https://github.com/MaramMiadi/mini-cv/actions/runs/52503513414) a validé le cycle Helm, DEV, le remplacement d’un Pod et les seuils k6 sur STAGING. Les [cinq contrôles CI](https://github.com/MaramMiadi/mini-cv/actions/runs/52503513454) ont réussi. Les captures ci-dessous reproduisent les sorties du runner Ubuntu 24.04, conservées dans [evidence/act8](evidence/act8). Les tests locaux de cette CI utilisent des images importées dans containerd. La livraison signée dépend du réseau privé du laboratoire.
+
+## 36 · Helm, Q190 à Q195
+
+La VM Ubuntu de l’activité 7 possède déjà Helm 4.3.3 installé avec `sudo snap install helm --classic`. Vérifier avec `helm version`. Le [chart](chart) contient Chart.yaml, [values.yaml](chart/values.yaml), lab.yaml et templates/. Le fichier [apps.yaml](chart/templates/apps.yaml) génère les deux Deployments et les Services. Les autres modèles gèrent PostgreSQL, le PVC, les accès réseau, le compte de service, Traefik et le certificat. Le Secret db-credentials est créé au préalable hors du chart.
+
+| Paramètre | Valeur par défaut |
+|---|---|
+| frontend.image et api.image | 192.168.199.166:8443/portfolio/frontend et /api |
+| frontend.tag et api.tag | v1 |
+| replicas.frontend et replicas.api | 1 chacun |
+| ingress | Traefik sur helm.portfolio.local |
+| resources | 100m et 192 Mi demandés, 1 CPU et 512 Mi maximum par application |
+
+```bash
+helm lint chart --strict
+source scripts/act8/prepare.sh
+prepare portfolio-helm
+helm install portfolio chart -n portfolio-helm -f chart/lab.yaml --wait --timeout 5m
+```
+
+Avec cert-manager et les images locales act8 déjà importées, le [script exécuté](scripts/act8/lab.sh) lance ces commandes dans un namespace neuf. Helm signale uniquement une recommandation d’icône. L’API a redémarré deux fois avant de devenir prête.
+
+![Q191 · Un chart vérifié sans échec](evidence/act8/lint.png)
+![Q193 · Installation et trois Pods prêts](evidence/act8/install.png)
+
+Q194 modifie une copie de values.yaml pour passer les deux applications à deux réplicas. PostgreSQL reste à un seul exemplaire. Q195 rétablit la configuration initiale en créant la révision 3.
+
+```bash
+mkdir -p reports
+sed -e 's/^  frontend: 1$/  frontend: 2/' -e 's/^  api: 1$/  api: 2/' chart/values.yaml > reports/values.yaml
+helm upgrade portfolio chart -n portfolio-helm -f reports/values.yaml -f chart/lab.yaml --wait
+kubectl -n portfolio-helm get pods
+helm rollback portfolio 1 -n portfolio-helm --wait
+helm history portfolio -n portfolio-helm
+```
+
+![Q194 · Cinq Pods après la mise à jour](evidence/act8/upgrade.png)
+![Q195 · Historique et retour à la révision 1](evidence/act8/history.png)
+
+## 37 · Kustomize, Q196 à Q200
+
+La [base commune](k8s/base) définit les ressources. Chaque répertoire sous [overlays](k8s/overlays) possède son kustomization.yaml. Les nombres ci-dessous sont les valeurs initiales et le minimum de l’HPA pour l’API.
+
+| Répertoire | Frontend / API | API_URL |
+|---|---|---|
+| dev/ | 1 / 1 | http://api.portfolio-dev.svc.cluster.local:4000 |
+| staging/ | 2 / 2 | http://api.portfolio-staging.svc.cluster.local:4000 |
+| prod/ | 3 / 3 | http://api.portfolio-prod.svc.cluster.local:4000 |
+
+```bash
+source scripts/act8/prepare.sh
+prepare portfolio-dev
+(cd k8s && kubectl apply -k overlays/dev)
+kubectl -n portfolio-dev get pods,svc
+```
+
+![Q199 · Déploiement DEV sur K3s](evidence/act8/dev.png)
+
+Helm rend des modèles à partir de valeurs et garde un historique des releases. Kustomize applique des différences à du YAML Kubernetes existant. Le chart sert ici aux essais de rollback et les overlays permettent de relire précisément les écarts entre environnements dans Git.
+
+## 38 à 40 · Harbor, admission et Argo CD, Q201 à Q215
+
+Le [second dépôt](https://github.com/MaramMiadi/devsecops-portfolio-gitops/tree/main) sépare la configuration du code. Sa [base](gitops/base) et les [trois overlays](gitops/overlays) sont également conservés ici comme point de départ. Argo CD suit uniquement le second dépôt. Les images de l’API, du frontend et du Job proviennent de Harbor après transformation Kustomize. Le tag temporaire bootstrap attend la première livraison signée. Le nombre de réplicas reste sous le contrôle de Git dans ces namespaces.
+
+```mermaid
+flowchart TD
+  J[Jenkins] --> H[Harbor et signatures]
+  J --> G[Dépôt GitOps]
+  G --> A[Argo CD ApplicationSet]
+  A --> D[gitops-dev]
+  A --> S[gitops-staging]
+  A --> P[gitops-production]
+  H --> K[Kyverno vérifie les images]
+  K --> D
+  K --> S
+  K --> P
+```
+
+**Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture robot$portfolio+deploy au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
+
+```bash
+export KUBECONFIG="$HOME/.kube/portfolio-lab"
+free -h
+df -h /
+kubectl get nodes
+bash scripts/act8/bootstrap.sh "$HOME/cosign.pub" "$HOME/harbor-certs/ca.crt"
+kubectl -n argocd get applications
+# Utiliser ce tag seulement s’il existe encore dans le dépôt unsigned-test.
+bash scripts/act8/rejection.sh 52154714410-3-frontend
+```
+
+Le [test K3s sur GitHub](https://github.com/MaramMiadi/mini-cv/actions/runs/52505735527/job/162438757795) a synchronisé les trois applications et ramené le frontend DEV de deux réplicas à un en cinq secondes après une modification manuelle. La [révision GitOps suivante](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/e83741d) passe la consigne DEV à deux. La CI substitue les images locales aux références Harbor et utilise le profil du runner.
+
+Q204 reste à prouver avec le message de refus réel. Le [test](scripts/act8/rejection.sh) échoue si le refus vient de TLS ou du registre. Q205–207 et Q211–215 utilisent un [ApplicationSet](delivery/applications.yaml) avec synchronisation automatique, self-healing et conservation des ressources retirées de Git. Chaque environnement possède ses propres Services, base et hôte. Pour Q208, depuis un clone propre du **second dépôt** après la première livraison, relever le nombre initial, enregistrer la modification puis attendre Synced et Healthy à la nouvelle révision avant Q209.
+
+```bash
+kubectl -n gitops-dev get deploy frontend
+yq -i '(.replicas[] | select(.name == "frontend")).count = 2' overlays/dev/kustomization.yaml
+git add overlays/dev/kustomization.yaml
+git commit -m "Q208: scale DEV frontend to two replicas"
+git push origin main
+kubectl -n argocd get applications -w
+# Après synchronisation, arrêter la surveillance avec Ctrl+C.
+kubectl -n gitops-dev get deploy frontend
+# De retour dans mini-cv
+bash scripts/act8/self-heal.sh
+```
+
+Q210 et Q213–214 se contrôlent avec les révisions et les images des Deployments. Le pipeline exige pour chaque service le même digest signé de DEV à PRODUCTION. Les noms de tags seuls ne prouvent pas cette égalité.
+
+```bash
+for env in dev staging production; do
+  kubectl -n "gitops-$env" get deploy api frontend -o custom-columns='NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image'
+done
+```
+
+## 41 · Jenkins, Q216 à Q218
+
+Configurer le job Pipeline depuis SCM sur act8, chemin [delivery/Jenkinsfile](delivery/Jenkinsfile). Le Jenkinsfile historique demeure à la racine. Réserver le job à une branche de confiance relue et à un agent Linux isolé portant le label portfolio-lab. Installer Git, Node 22, Docker, Gitleaks, Semgrep, Trivy, Syft, Cosign, crane, kubectl, jq, yq v4, le plugin SSH Agent et vérifier la clé d’hôte GitHub.
+
+| Identifiant Jenkins | Usage |
+|---|---|
+| harbor-write | Robot Pull et Push pour les seuls dépôts du projet |
+| cosign-key, cosign-pub, cosign-password | Fichiers de signature, de vérification et phrase secrète |
+| gitops-write | Clé SSH d’écriture limitée au second dépôt |
+| lab-read | Kubeconfig limité à la lecture des Applications et des workloads et à la création de pods/portforward en staging |
+
+Les tests frontend et API utilisent une base éphémère pour l’API. Les scans précèdent la publication. Syft génère les SBOM SPDX. Le [script de signature](scripts/act8/sign.sh) pousse un candidat pour obtenir le digest du registre, signe et vérifie ce digest, puis publie le tag de release. La [promotion](scripts/act8/promote.sh) attend la bonne révision, Synced, Healthy et les deux digests déployés. Le [Job Prisma](gitops/base/migrate.yaml) est un hook Sync en vague 1, après PostgreSQL et avant les applications en vague 2. Un échec interrompt la livraison. La capture Jenkins et la promotion privée sont à confirmer.
+
+## 42 à 44 · Métriques, traces et journaux, Q219 à Q233
+
+```bash
+bash scripts/act8/monitor.sh
+kubectl -n monitoring port-forward svc/lab-grafana 3001:80
+```
+
+Le rendu Helm local a réussi avec kube-prometheus-stack 96.11.2, Loki 7.8.0, Alloy 1.17.0 et Tempo 1.24.4. Ce dernier chart est déprécié. Loki utilise un PVC de 1 Gi pour /var/loki. Le cluster CI est temporaire. Ouvrir Grafana sur http://localhost:3001 avec le compte local du laboratoire. Le [dashboard](monitoring/dashboard.json) regroupe CPU, mémoire, Pods actifs, redémarrages, débit, erreurs, latence p95, disponibilité et journaux. Le [ServiceMonitor](monitoring/rules.yaml) interroge le port http des Services API toutes les 15 secondes. Le [middleware](nextjs-cv/api/src/metrics.js) exclut les probes et /metrics. Extrait de [STAGING](evidence/act8/metrics.log) après k6.
+
+```text
+portfolio_requests_total 90
+portfolio_errors_total 0
+portfolio_duration_seconds_count 90
+```
+
+Q225 · Le [test de remplacement](scripts/act8/replace.sh) a supprimé le Pod API DEV terminé par 58j8l. Son remplaçant gl9qf était prêt avec zéro redémarrage. Un Pod recréé change de nom, son compteur de redémarrages repart de zéro. Une baisse très brève peut échapper à la collecte.
+
+![Q225 · Remplacement sur K3s](evidence/act8/replacement.png)
+
+Pour Q226–233, l’Ingress GitOps envoie exactement /api/contact à [Next.js](nextjs-cv/app/api/contact/route.ts). Next.js génère un correlationId et propage le contexte W3C vers [Express](nextjs-cv/api/src/telemetry.js). Le span INSERT contact_messages encadre l’appel Prisma vers PostgreSQL. Tempo reçoit les traces OTLP HTTP et [Alloy](monitoring/alloy.yaml) transfère les journaux à Loki. Les identifiants individuels restent hors des labels Prometheus.
+
+Dans Grafana, sélectionner un point du graphe HTTP puis les logs du namespace. Filtrer le champ correlationId de la réponse et ouvrir le lien traceId vers Tempo. Pour produire une requête sur le cluster de test, utiliser un port-forward vers le frontend DEV puis, depuis un deuxième terminal Ubuntu, envoyer le message fictif suivant.
+
+```bash
+kubectl -n gitops-dev port-forward svc/frontend 13000:3000
+# Deuxième terminal
+curl -i http://localhost:13000/api/contact -H 'Content-Type: application/json' \
+  -d '{"name":"Test Portfolio","email":"test@example.org","message":"Exercice de corrélation locale"}'
+```
+
+## 45 · Disponibilité et alertes, Q234 à Q237
+
+Le **SLI** mesure la fraction de réponses sans erreur serveur sur cinq minutes, soit 1 − débit des 5xx / débit des requêtes. Le **SLO** fixe l’objectif interne à 99 % ou plus sur cette fenêtre. Un **SLA** formaliserait un engagement contractuel avec des conséquences en cas de manquement. Ce laboratoire ne définit aucun SLA.
+
+Sans trafic, le ratio est indéfini. Une [règle distincte](monitoring/rules.yaml) détecte la perte de toutes les cibles pendant trois minutes. PortfolioAvailabilityLow se déclenche après deux minutes sous l’objectif. L’annotation runbook_url pointe vers le [guide de diagnostic](docs/runbook-availability.md).
+
+## 46 · Contrôles HTTP et performance, Q238 à Q242
+
+Q238–239 · [Next.js](nextjs-cv/next.config.ts) désactive X-Powered-By et fixe nosniff, DENY et une politique CSP. Le [contrôle statique](scripts/act8/headers.mjs) compare les deux révisions de configuration et confirme [les changements](evidence/act8/headers.log). Le [comparateur hors ligne](scripts/act8/compare-reports.py) accepte deux exports JSON du même site. Aucun constat ZAP avant/après n’est attesté. L’intégration DAST reste ouverte.
+
+Q240–242 · Le [test k6](monitoring/staging.js) utilise l’image grafana/k6:1.4.2. Trois utilisateurs virtuels interrogent /api/projects durant 30 secondes. Le [contrôle Jenkins](scripts/act8/gate.sh) bloque la production si le p95 atteint 500 ms, si le taux d’échecs atteint 1 % ou si les vérifications réussies ne dépassent pas 99 %.
+
+| STAGING sur K3s temporaire | Mesure |
+|---|---:|
+| Vérifications réussies | 90/90 |
+| Échecs HTTP | 0 % |
+| Latence p95 | 2,81 ms |
+| Débit | 2,99 req/s |
+
+![Q242 · Résultat k6](evidence/act8/k6.png)
+
+[Sortie complète](evidence/act8/k6.log). La mesure passe par un port-forward vers un Pod de staging et ne mesure ni le temps TLS de Traefik ni la capacité maximale du système.
+
+---
+
 # Mini-CV · Activité 7 — Déployer et sécuriser le portfolio sur K3s
 
 **Maram Miadi · Q136 à Q189 · [branche act7](https://github.com/MaramMiadi/mini-cv/tree/act7)**
