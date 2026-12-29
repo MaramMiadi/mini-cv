@@ -83,7 +83,24 @@ flowchart TD
   K --> P
 ```
 
-**Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture robot$portfolio+deploy au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
+### Q202 — Accès au registre privé
+
+Les comptes deploy et deploy1 sont actifs. La capture montre une permission chacun. Ouvrir le détail du compte choisi et vérifier que sa seule permission est **Pull Repository**. Le robot github-actions reste réservé à la publication.
+
+![Robots du projet privé portfolio](evidence/act8/q202-harbor.webp)
+
+Le [script de connexion](scripts/act8/harbor-read.sh) utilise un dossier Docker temporaire et demande le secret au terminal. Depuis la racine du dépôt sur Ubuntu, garder la variable exportée pour la suite du bootstrap. Sans cette variable, le compte par défaut reste deploy.
+
+```bash
+export KUBECONFIG="$HOME/.kube/portfolio-lab"
+export HARBOR_ROBOT=deploy1
+bash scripts/act8/harbor-read.sh
+kubectl -n gitops-dev get secret harbor-read
+```
+
+Cette commande prépare uniquement DEV. La présence du Secret doit être complétée par un test de téléchargement depuis K3s.
+
+**Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture sélectionné au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
 
 ```bash
 export KUBECONFIG="$HOME/.kube/portfolio-lab"
