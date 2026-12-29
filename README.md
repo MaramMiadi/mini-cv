@@ -114,6 +114,19 @@ kubectl -n gitops-dev logs harbor-test
 
 Le kubelet a confirmé le téléchargement de 149 561 959 octets en 2,317 s. Le Pod a terminé en état `Completed` avec zéro redémarrage et a affiché `v22.24.0`. La commande lance uniquement Node.js pour vérifier l’image. Le contrôle de signature à l’admission fait l’objet des Q203–204.
 
+**Q203–204 — Contrôle d’admission seul.** Le chart 3.9.2 installe Kyverno 1.19.2. [Kyverno 1.20](https://kyverno.io/docs/installation/upgrading/) ne fait plus respecter les ClusterPolicy. Le mode ci-dessous installe Kyverno sans Argo CD et prépare les accès au registre dans kyverno et gitops-dev. La règle couvre aussi staging et production. Le certificat de Harbor complète les autorités Ubuntu. La clé publique du laboratoire doit correspondre à la clé utilisée pour signer les nouvelles images. La signature OIDC de la release v1.0.0 ne suffit pas pour cette règle.
+
+```bash
+export KUBECONFIG="$HOME/.kube/portfolio-lab"
+export HARBOR_ROBOT=deploy1
+bash scripts/act8/bootstrap.sh "$HOME/cosign-act8/cosign.pub" "$HOME/harbor-certs/ca.crt" --kyverno-only
+kubectl -n kyverno get pods
+# Choisir un tag existant dans portfolio/unsigned-test
+bash scripts/act8/rejection.sh 52154714410-3-frontend
+```
+
+Le test envoie une demande de création en simulation côté serveur. Seul un refus pour absence de signature par portfolio-signatures valide le test. Conserver la sortie dans reports/rejection.log.
+
 **Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture sélectionné au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
 
 ```bash
@@ -121,7 +134,8 @@ export KUBECONFIG="$HOME/.kube/portfolio-lab"
 free -h
 df -h /
 kubectl get nodes
-bash scripts/act8/bootstrap.sh "$HOME/cosign.pub" "$HOME/harbor-certs/ca.crt"
+export HARBOR_ROBOT=deploy1
+bash scripts/act8/bootstrap.sh "$HOME/cosign-act8/cosign.pub" "$HOME/harbor-certs/ca.crt"
 kubectl -n argocd get applications
 # Utiliser ce tag seulement s’il existe encore dans le dépôt unsigned-test.
 bash scripts/act8/rejection.sh 52154714410-3-frontend
