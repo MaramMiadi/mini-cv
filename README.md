@@ -317,6 +317,22 @@ Q238–239 · [Next.js](nextjs-cv/next.config.ts) désactive X-Powered-By et fix
 
 Q240–242 · Le [test k6](monitoring/staging.js) utilise l’image grafana/k6:1.4.2. Trois utilisateurs virtuels interrogent /api/projects durant 30 secondes. Le [contrôle Jenkins](scripts/act8/gate.sh) bloque la production si le p95 atteint 500 ms, si le taux d’échecs atteint 1 % ou si les vérifications réussies ne dépassent pas 99 %.
 
+### Test sur la VM Ubuntu du laboratoire
+
+La commande `bash scripts/act8/gate.sh --lab` a validé la [révision STAGING d81d5a6](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/d81d5a63a197e4751f6cdc434426eb05f55aa290). Les digests de l’API et du frontend étaient identiques en DEV et STAGING avant et après le test.
+
+| Mesure sur 30 secondes | Résultat | Seuil |
+|---|---:|---:|
+| Contrôles réussis | 90/90 (100 %) | > 99 % |
+| Échecs HTTP | 0/90 (0 %) | < 1 % |
+| Latence p95 | 36,76 ms | < 500 ms |
+
+Avec trois utilisateurs virtuels, la latence moyenne atteint 11,73 ms et le débit 2,95 requêtes/s. Ce lancement manuel vérifie les seuils. L’exécution automatique dans Jenkins reste à confirmer pour Q241.
+
+![Q240 à Q242 — Seuils k6 et contrôle des images sur STAGING](evidence/act8/q242-staging.webp)
+
+### Test en CI
+
 | STAGING sur K3s temporaire | Mesure |
 |---|---:|
 | Vérifications réussies | 90/90 |
