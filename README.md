@@ -138,6 +138,8 @@ portfolio-signatures:
   require-cosign: 'failed to verify image 192.168.199.166:8443/portfolio/unsigned-test:52154714410-3-frontend: .attestors[0].entries[0].keys: no signatures found'
 ```
 
+![Kyverno refuse le Pod unsigned-check dans gitops-dev pour absence de signature](evidence/act8/q204-kyverno.webp)
+
 La règle `require-cosign` a refusé l’image faute de signature. Il reste à vérifier l’admission d’une image signée avec la clé du laboratoire.
 
 **Q205–206 — Préparation de la synchronisation.** Sur K3s, les sept Pods Argo CD étaient Running. Le [dépôt GitOps à la révision e83741d](https://github.com/MaramMiadi/devsecops-portfolio-gitops/tree/e83741d/overlays) contient encore le tag `bootstrap` pour les deux services des trois environnements. Avant la synchronisation sur la VM, remplacer ces références en DEV par les digests signés, puis procéder aux promotions. Les captures CI ci-dessous décrivent un autre cluster.
