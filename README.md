@@ -280,6 +280,15 @@ done
 
 Configurer le job Pipeline depuis SCM sur act8, chemin [delivery/Jenkinsfile](delivery/Jenkinsfile). Le Jenkinsfile historique demeure à la racine. Réserver le job à une branche de confiance relue et à un agent Linux isolé portant le label portfolio-lab. Installer Git, Node 22, Docker, Gitleaks, Semgrep, Trivy, Syft, Cosign, crane, kubectl, jq, yq v4, le plugin SSH Agent et vérifier la clé d’hôte GitHub.
 
+Sur la VM Ubuntu x86_64, le [script de préparation](scripts/act8/jenkins-tools.sh) installe Gitleaks, Trivy, Syft, crane et yq dans le compte de service après vérification SHA-256. Il réutilise l’image locale Semgrep par identifiant et monte uniquement le répertoire applicatif en lecture seule. Exécuter depuis la racine du dépôt sur l’agent Jenkins de laboratoire.
+
+```bash
+sudo -H -u jenkins bash -s < scripts/act8/jenkins-tools.sh
+df -h /
+```
+
+Les versions affichées contrôlent les outils de l’agent. Le lancement du job et les accès Harbor, GitOps et Kubernetes restent à vérifier séparément.
+
 | Identifiant Jenkins | Usage |
 |---|---|
 | harbor-write | Robot Pull et Push pour les seuls dépôts du projet |

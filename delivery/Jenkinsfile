@@ -1,6 +1,7 @@
 pipeline {
   agent { label 'portfolio-lab' }
   options { disableConcurrentBuilds(); timeout(time: 55, unit: 'MINUTES'); skipDefaultCheckout() }
+  environment { PATH = "${env.HOME}/.local/portfolio-act8/bin:${env.PATH}:/snap/bin" }
   stages {
     stage('Sources') {
       steps { deleteDir(); checkout scm; sh 'mkdir -p reports' }
