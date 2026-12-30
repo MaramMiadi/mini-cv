@@ -166,7 +166,11 @@ Les 13 secondes séparent les premières observations des états OutOfSync et Sy
 
 ![Q208 après le changement, Argo CD réconcilie automatiquement DEV](evidence/act8/q208-ubuntu.webp)
 
-**Q209 — Test sur la VM.** Depuis `~/mini-cv-act8`, exécuter `bash scripts/act8/self-heal.sh`. Le test ajoute un réplica au frontend dans le cluster et attend le retour à la consigne initiale, sans commit ni synchronisation forcée. Vérifier que la révision reste identique.
+**Q209 — Correction automatique sur la VM.** Depuis `~/mini-cv-act8`, le [test](scripts/act8/self-heal.sh) lancé avec `bash scripts/act8/self-heal.sh` a porté manuellement la consigne du frontend de un à deux réplicas. À 14:13:58 UTC, Argo CD indiquait `OutOfSync / Progressing`. Au relevé suivant, à 14:14:04 UTC, la consigne était revenue à un, avec un réplica disponible et l’état `Synced / Healthy`. La révision GitOps est restée `8d1f5a3` avant et après le test. Cette fois, Argo CD a corrigé une modification du cluster sans nouveau commit.
+
+![Q209 sur Ubuntu, correction du frontend à révision Git inchangée](evidence/act8/q209-ubuntu.webp)
+
+**Q210 — Préparation de la nouvelle API.** Le [script de publication](scripts/act8/api-candidate.sh) construit l’API de la branche act8, qui ajoute notamment la route `/metrics` à la version v1.0.0. Depuis un clone propre sur Ubuntu, lancer `bash scripts/act8/api-candidate.sh` avec un robot Harbor autorisé à publier. La signature Cosign utilise la clé de laboratoire et propose l’inscription au journal public Rekor. Le script compare les digests, vérifie la signature et soumet un Pod en simulation à Kyverno. Il laisse le déploiement actuel intact. Pour terminer Q210, mettre à jour le digest de l’API dans l’overlay DEV du dépôt GitOps, puis vérifier la nouvelle révision, le déploiement et les métriques.
 
 **Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture sélectionné au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
 
