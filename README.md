@@ -114,7 +114,7 @@ kubectl -n gitops-dev logs harbor-test
 
 Le kubelet a confirmé le téléchargement de 149 561 959 octets en 2,317 s. Le Pod a terminé en état `Completed` avec zéro redémarrage et a affiché `v22.24.0`. La commande lance uniquement Node.js pour vérifier l’image. Le contrôle de signature à l’admission fait l’objet des Q203–204.
 
-**Q203–204 — Contrôle d’admission seul.** Le chart 3.9.2 installe Kyverno 1.19.2. [Kyverno 1.20](https://kyverno.io/docs/installation/upgrading/) ne fait plus respecter les ClusterPolicy. Le mode ci-dessous installe Kyverno sans Argo CD et prépare les accès au registre dans kyverno et gitops-dev. La règle couvre aussi staging et production. Le passage de toutes les autorités via global.caCertificates.data a dépassé la limite de 1 Mio du Secret Helm. Sur cette VM mono-nœud, le script monte le fichier public Ubuntu + Harbor depuis `/etc/rancher/k3s/portfolio-kyverno-ca.crt` via hostPath et utilise ghcr.io. Pour plusieurs nœuds, prévoir le même fichier sur chacun. Pour réutiliser le chart déjà téléchargé, exporter `KYVERNO_CHART=/tmp/kyverno-3.9.2.tgz` avant le lancement. La clé publique du laboratoire doit correspondre à la clé utilisée pour signer les nouvelles images. La signature OIDC de la release v1.0.0 ne suffit pas pour cette règle.
+**Q203–204 — Contrôle d’admission seul.** Le chart 3.9.2 installe Kyverno 1.19.2. [Kyverno 1.20](https://kyverno.io/docs/installation/upgrading/) ne fait plus respecter les ClusterPolicy. Le mode ci-dessous installe Kyverno sans Argo CD et prépare les accès au registre dans kyverno et gitops-dev. La règle couvre aussi staging et production. Le passage de toutes les autorités via global.caCertificates.data a dépassé la limite de 1 Mio du Secret Helm. Sur cette VM mono-nœud, le script monte le fichier public Ubuntu + Harbor depuis `/etc/rancher/k3s/portfolio-kyverno-ca.crt` via hostPath et utilise ghcr.io. Pour plusieurs nœuds, prévoir le même fichier sur chacun. Pour réutiliser le chart déjà téléchargé, exporter `KYVERNO_CHART=$HOME/helm-charts/kyverno-3.9.2.tgz` avant le lancement. La clé publique du laboratoire doit correspondre à la clé utilisée pour signer les nouvelles images. La signature OIDC de la release v1.0.0 ne suffit pas pour cette règle.
 
 ```bash
 export KUBECONFIG="$HOME/.kube/portfolio-lab"
@@ -125,7 +125,22 @@ kubectl -n kyverno get pods
 bash scripts/act8/rejection.sh 52154714410-3-frontend
 ```
 
-Le test envoie une demande de création en simulation côté serveur. Seul un refus pour absence de signature par portfolio-signatures valide le test. Conserver la sortie dans reports/rejection.log.
+**Q203 — État sur Ubuntu Server le 30 décembre 2026.** Helm a déployé la révision 2 du chart 3.9.2. Les quatre contrôleurs étaient Running et la ClusterPolicy `portfolio-signatures` indiquait `ADMISSION=true` et `READY=True`.
+
+**Q204 — Refus observé dans gitops-dev.** Le [test](scripts/act8/rejection.sh) utilise `--dry-run=server`. Le serveur a soumis la demande au webhook sans créer de Pod. Extrait du journal `reports/rejection.log` du laboratoire, affiché une seule fois.
+
+```text
+Error from server: admission webhook "mutate.kyverno.svc-fail" denied the request:
+
+resource Pod/gitops-dev/unsigned-check was blocked due to the following policies
+
+portfolio-signatures:
+  require-cosign: 'failed to verify image 192.168.199.166:8443/portfolio/unsigned-test:52154714410-3-frontend: .attestors[0].entries[0].keys: no signatures found'
+```
+
+La règle `require-cosign` a refusé l’image faute de signature. Il reste à vérifier l’admission d’une image signée avec la clé du laboratoire.
+
+**Q205–206 — Préparation de la synchronisation.** Sur K3s, les sept Pods Argo CD étaient Running. Le [dépôt GitOps à la révision e83741d](https://github.com/MaramMiadi/devsecops-portfolio-gitops/tree/e83741d/overlays) contient encore le tag `bootstrap` pour les deux services des trois environnements. Avant la synchronisation sur la VM, remplacer ces références en DEV par les digests signés, puis procéder aux promotions. Les captures CI ci-dessous décrivent un autre cluster.
 
 **Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture sélectionné au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
 
@@ -156,7 +171,7 @@ Le [test K3s sur GitHub](https://github.com/MaramMiadi/mini-cv/actions/runs/5250
 
 ![Retour à la consigne Git](evidence/act8/healing.png)
 
-Q204 reste à prouver avec le message de refus réel. Le [test](scripts/act8/rejection.sh) échoue si le refus vient de TLS ou du registre. Q205–207 et Q211–215 utilisent un [ApplicationSet](delivery/applications.yaml) avec synchronisation automatique, self-healing et conservation des ressources retirées de Git. Chaque environnement possède ses propres Services, base et hôte. Pour reproduire le passage historique de un à deux en Q208, adapter la cible si DEV compte déjà deux réplicas. Depuis un clone propre du **second dépôt** après la première livraison, relever le nombre initial, enregistrer la modification puis attendre Synced et Healthy à la nouvelle révision avant Q209.
+Le [test](scripts/act8/rejection.sh) échoue si le refus vient de TLS ou du registre. Q205–207 et Q211–215 utilisent un [ApplicationSet](delivery/applications.yaml) avec synchronisation automatique, self-healing et conservation des ressources retirées de Git. Chaque environnement possède ses propres Services, base et hôte. Pour reproduire le passage historique de un à deux en Q208, adapter la cible si DEV compte déjà deux réplicas. Depuis un clone propre du **second dépôt** après la première livraison, relever le nombre initial, enregistrer la modification puis attendre Synced et Healthy à la nouvelle révision avant Q209.
 
 ```bash
 kubectl -n gitops-dev get deploy frontend
