@@ -142,7 +142,31 @@ portfolio-signatures:
 
 La règle `require-cosign` a refusé l’image faute de signature. Il reste à vérifier l’admission d’une image signée avec la clé du laboratoire.
 
-**Q205–206 — Préparation de la synchronisation.** Sur K3s, les sept Pods Argo CD étaient Running. Le [dépôt GitOps à la révision e83741d](https://github.com/MaramMiadi/devsecops-portfolio-gitops/tree/e83741d/overlays) contient encore le tag `bootstrap` pour les deux services des trois environnements. Avant la synchronisation sur la VM, remplacer ces références en DEV par les digests signés, puis procéder aux promotions. Les captures CI ci-dessous décrivent un autre cluster.
+**Q205–207 — Déploiement sur la VM Ubuntu.** Les sept Pods Argo CD étaient Running. La [configuration DEV du dépôt GitOps](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/d2bc13a) référence les images Harbor de la release v1.0.0 par digest. Après vérification des signatures GitHub Actions avec `--new-bundle-format=true`, chaque digest a reçu une signature locale avec `--new-bundle-format=false`. Kyverno a accepté les deux images en simulation côté serveur. Le [script de synchronisation](https://github.com/MaramMiadi/devsecops-portfolio-gitops/blob/9e8caf5/lab/sync.sh) a créé le Secret PostgreSQL et l’ApplicationSet limité à DEV.
+
+```bash
+cd ~/portfolio-gitops
+export KUBECONFIG="$HOME/.kube/portfolio-lab"
+bash lab/sync.sh check && bash lab/sync.sh dev
+```
+
+**Q208 — Avant et après sur le même cluster.** À la révision `9e8caf5`, le frontend avait deux réplicas prêts. L’API et PostgreSQL en avaient un chacun.
+
+![Q207 et Q208 avant le changement, DEV Synced et Healthy avec deux réplicas frontend](evidence/act8/q207-ubuntu.webp)
+
+Le [commit 8d1f5a3](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/8d1f5a3) ramène le frontend DEV à un réplica sans changer les images. Après le push, `git pull --ff-only origin main` puis `bash lab/observe-dev.sh` ont permis de suivre Argo CD sans forcer la synchronisation.
+
+| Heure UTC | Révision | Synchronisation | Santé | Frontend prêt/désiré |
+|---|---|---|---|---|
+| 14:06:05 | 9e8caf5 | Synced | Healthy | 2/2 |
+| 14:06:11 | 8d1f5a3 | OutOfSync | Healthy | 2/2 |
+| 14:06:24 | 8d1f5a3 | Synced | Healthy | 1/1 |
+
+Les 13 secondes séparent les premières observations des états OutOfSync et Synced pour la nouvelle révision. Le délai total depuis le push n’a pas été mesuré.
+
+![Q208 après le changement, Argo CD réconcilie automatiquement DEV](evidence/act8/q208-ubuntu.webp)
+
+**Q209 — Test sur la VM.** Depuis `~/mini-cv-act8`, exécuter `bash scripts/act8/self-heal.sh`. Le test ajoute un réplica au frontend dans le cluster et attend le retour à la consigne initiale, sans commit ni synchronisation forcée. Vérifier que la révision reste identique.
 
 **Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture sélectionné au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
 
@@ -160,7 +184,7 @@ bash scripts/act8/rejection.sh 52154714410-3-frontend
 
 Le [test K3s sur GitHub](https://github.com/MaramMiadi/mini-cv/actions/runs/52505735527/job/162438757795) a synchronisé les trois applications et ramené le frontend DEV de deux réplicas à un en cinq secondes après une modification manuelle. La [révision GitOps suivante](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/e83741d) passe la consigne DEV à deux. La CI substitue les images locales aux références Harbor et utilise le profil du runner.
 
-**Q207 et Q215.** Les trois applications générées par l’ApplicationSet sont Synced et Healthy.
+**Q207 et Q215 en CI.** Les trois applications générées par l’ApplicationSet sont Synced et Healthy.
 
 ![Applications Argo CD](evidence/act8/applications.png)
 
@@ -169,7 +193,7 @@ Le [test K3s sur GitHub](https://github.com/MaramMiadi/mini-cv/actions/runs/5250
 ![Avant, un frontend DEV](evidence/act8/argo-before.png)
 ![Après, deux frontends DEV](evidence/act8/revision.png)
 
-**Q209.** Argo CD corrige la modification manuelle entre les relevés à 14 et 19 secondes.
+**Q209 en CI.** Argo CD corrige la modification manuelle entre les relevés à 14 et 19 secondes.
 
 ![Retour à la consigne Git](evidence/act8/healing.png)
 
