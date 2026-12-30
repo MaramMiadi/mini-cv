@@ -182,6 +182,20 @@ kubectl -n gitops-dev get deployment api -o jsonpath='{.spec.template.spec.conta
 
 ![Q210 sur Ubuntu, révision Argo CD, nouveau Pod et digest de l’API DEV](evidence/act8/q210-ubuntu.webp)
 
+**Q211–213 — Promotion de DEV vers STAGING sur Ubuntu.** Le [commit d81d5a6](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/d81d5a6) reprend les deux digests de DEV sans reconstruction. L’overlay STAGING demande deux réplicas pour chaque service applicatif. Harbor a d’abord refusé à Kyverno la lecture de la signature du frontend. Après actualisation de `harbor-read` dans les namespaces `kyverno` et `gitops-staging`, la simulation d’admission a réussi. Une nouvelle synchronisation sans suppression a rétabli l’application.
+
+```bash
+kubectl -n argocd get applications
+kubectl -n gitops-staging get pods,deployments
+```
+
+Les deux applications sont `Synced / Healthy`. En STAGING, les deux Pods API, les deux Pods frontend et le Pod PostgreSQL sont prêts, sans redémarrage.
+
+![Q212 sur Ubuntu, DEV et STAGING synchronisés après la reprise](evidence/act8/q212-staging.webp)
+
+**Contrôle avant PRODUCTION (Q214, Q240–242).** Depuis le dépôt mini-cv, lancer `bash scripts/act8/gate.sh --lab` avec le clone GitOps à jour dans `~/portfolio-gitops`. Le script compare les digests DEV et STAGING et vérifie la révision Argo CD avant et après le [test k6](monitoring/staging.js). Trois utilisateurs interrogent `/api/projects` pendant 30 secondes via un transfert de port vers un Pod API. Le test exige moins de 1 % d’erreurs HTTP, plus de 99 % de contrôles réussis et un p95 inférieur à 500 ms. Seule une réussite produit `reports/k6.passed`. La vérification des trois environnements nécessite ensuite le déploiement de PRODUCTION.
+
+
 **Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture sélectionné au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
 
 ```bash
