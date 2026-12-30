@@ -196,6 +196,34 @@ Les deux applications sont `Synced / Healthy`. En STAGING, les deux Pods API, le
 **Contrôle avant PRODUCTION (Q214, Q240–242).** Depuis le dépôt mini-cv, lancer `bash scripts/act8/gate.sh --lab` avec le clone GitOps à jour dans `~/portfolio-gitops`. Le script compare les digests DEV et STAGING et vérifie la révision Argo CD avant et après le [test k6](monitoring/staging.js). Trois utilisateurs interrogent `/api/projects` pendant 30 secondes via un transfert de port vers un Pod API. Le test exige moins de 1 % d’erreurs HTTP, plus de 99 % de contrôles réussis et un p95 inférieur à 500 ms. Seule une réussite produit `reports/k6.passed`. La vérification des trois environnements nécessite ensuite le déploiement de PRODUCTION.
 
 
+### Q213 à Q215 · Les trois applications sur la VM Ubuntu
+
+Après le test k6, la [promotion en production](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/08daa51) a repris les images de STAGING sans les reconstruire. Les Deployments des trois namespaces utilisaient les mêmes références Harbor pour chaque composant.
+
+| Composant | Digest commun à DEV, STAGING et PRODUCTION |
+|---|---|
+| API | `sha256:0010f7b2e7062871647341a755cf7aba924da2416939ed553b243b76d5c2e6b6` |
+| Frontend | `sha256:e21f16a136169b6e4b46b5872b73dba7359bb2734d8a377c3a11db1cc852b8a5` |
+
+Sur les deux cœurs de la VM, quatre Pods de production attendaient du CPU. Le [correctif d2ac766](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/d2ac766) a ramené la réservation par Pod applicatif de 100 à 25 mCPU. Les sept Pods de production sont passés en Running. Les réservations du nœud atteignaient alors 75 %.
+
+**Avant la reprise de DEV.** L’[ApplicationSet portfolio](https://github.com/MaramMiadi/devsecops-portfolio-gitops/blob/d2ac766/lab/applications.yaml) a généré les trois applications. DEV restait disponible avec son ancien frontend, mais Argo CD signalait un écart avec Git.
+
+![Q215 — Applications Argo CD, STAGING et PRODUCTION synchronisés, DEV en écart](evidence/act8/q215-applications.webp)
+
+**Après la reprise de DEV.** Le Job de migration a terminé après actualisation de l’accès Harbor. Kyverno recevait encore une erreur 401 à la lecture de la signature du frontend. Après actualisation de `harbor-read` dans `kyverno` et `gitops-dev`, le test d’admission a réussi. La synchronisation manuelle de DEV a abouti avec la vérification Cosign active.
+
+![DEV à la révision d2ac766, 18 ressources synchronisées et aucun écart](evidence/act8/q215-dev-synced.webp)
+
+Résultat final de `kubectl get applications -n argocd` sur la VM
+
+```text
+NAME                   SYNC STATUS   HEALTH STATUS
+portfolio-dev          Synced        Healthy
+portfolio-production   Synced        Healthy
+portfolio-staging      Synced        Healthy
+```
+
 **Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture sélectionné au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
 
 ```bash
