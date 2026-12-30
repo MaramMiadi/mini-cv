@@ -170,7 +170,17 @@ Les 13 secondes séparent les premières observations des états OutOfSync et Sy
 
 ![Q209 sur Ubuntu, correction du frontend à révision Git inchangée](evidence/act8/q209-ubuntu.webp)
 
-**Q210 — Préparation de la nouvelle API.** Le [script de publication](scripts/act8/api-candidate.sh) construit l’API de la branche act8, qui ajoute notamment la route `/metrics` à la version v1.0.0. Depuis un clone propre sur Ubuntu, lancer `bash scripts/act8/api-candidate.sh` avec un robot Harbor autorisé à publier. La signature Cosign utilise la clé de laboratoire et propose l’inscription au journal public Rekor. Le script compare les digests, vérifie la signature et soumet un Pod en simulation à Kyverno. Il laisse le déploiement actuel intact. Pour terminer Q210, mettre à jour le digest de l’API dans l’overlay DEV du dépôt GitOps, puis vérifier la nouvelle révision, le déploiement et les métriques.
+**Q210 — Nouvelle version de l’API en DEV.** Sur Ubuntu, `bash scripts/act8/api-candidate.sh` a construit l’API du commit [ae288a3](https://github.com/MaramMiadi/mini-cv/commit/ae288a3) et publié l’image dans Harbor. Le [script](scripts/act8/api-candidate.sh) a vérifié la signature Cosign (entrée Rekor 4654711087) et Kyverno a accepté le Pod en simulation.
+
+Le [commit GitOps dff88f8](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/dff88f813a8e5548604c9ababc88ac51ccbdaaeb) a remplacé uniquement le digest de l’API DEV, de `32bb76d4…` à `0010f7b2…`. Après `bash lab/sync.sh dev` dans le dépôt GitOps, Argo CD est passé par `OutOfSync` puis a affiché `Synced / Healthy` à cette révision. Le nouveau Pod API était prêt (1/1, zéro redémarrage). Le frontend et la base ont conservé leurs Pods.
+
+```bash
+kubectl -n gitops-dev get pods
+kubectl -n gitops-dev get deployment api -o jsonpath='{.spec.template.spec.containers[0].image}'
+# 192.168.199.166:8443/portfolio/api@sha256:0010f7b2e7062871647341a755cf7aba924da2416939ed553b243b76d5c2e6b6
+```
+
+![Q210 sur Ubuntu, révision Argo CD, nouveau Pod et digest de l’API DEV](evidence/act8/q210-ubuntu.webp)
 
 **Préparation sur la VM uniquement.** Vérifier la mémoire et le disque disponibles avant de cumuler les trois bases, Argo CD et la supervision. Prérequis du laboratoire Ubuntu 26 avec K3s, cert-manager, le profil portfolio-db de l’activité 7, le certificat CA de Harbor reconnu par Docker et containerd, et la clé publique correspondant à la clé de signature Jenkins. Conserver la clé privée dans Jenkins. Le [script](scripts/act8/bootstrap.sh) demande le mot de passe du robot de lecture sélectionné au terminal. Chaque namespace reçoit harbor-read et un mot de passe PostgreSQL distinct. La [policy Kyverno](delivery/verify.yaml) reçoit uniquement la clé publique et utilise la copie du Secret de lecture dans kyverno.
 
