@@ -296,6 +296,10 @@ Les versions affichées contrôlent les outils de l’agent. Le lancement du job
 | gitops-write | Clé SSH d’écriture limitée au second dépôt |
 | lab-read | Kubeconfig limité à la lecture des Applications et des workloads et à la création de pods/portforward en staging |
 
+**Préparer le fichier secret `lab-read` sur Ubuntu.** Exécuter `bash scripts/act8/lab-read.sh` depuis la racine du dépôt avec le compte opérateur. Le [script](scripts/act8/lab-read.sh) applique les [rôles du laboratoire](delivery/lab-read.yaml) puis crée `~/.kube/jenkins-act8.conf` hors du dépôt. Il demande un jeton de huit heures et affiche son échéance UTC. Après expiration, relancer le script et remplacer le fichier dans Jenkins. Ne jamais importer le fichier administrateur `portfolio-lab` dans Jenkins.
+
+Le compte lit les trois Applications et suit les Deployments api et frontend. En STAGING, il peut aussi consulter le Service api, lire les Pods et ouvrir un transfert de port vers les Pods du namespace pour k6. Le script teste les accès et vérifie le refus de lecture des Secrets et de modification du Deployment api dans les quatre namespaces. Ces tests concernent le kubeconfig. Le compte système Jenkins ayant accès à Docker, réserver cet agent aux jobs de confiance.
+
 Les tests frontend et API utilisent une base éphémère pour l’API. Les scans précèdent la publication. Syft génère les SBOM SPDX. Le [script de signature](scripts/act8/sign.sh) pousse un candidat pour obtenir le digest du registre, signe et vérifie ce digest, puis publie le tag de release. La [promotion](scripts/act8/promote.sh) attend la bonne révision, Synced, Healthy et les deux digests déployés. Le [Job Prisma](gitops/base/migrate.yaml) est un hook Sync en vague 1, après PostgreSQL et avant les applications en vague 2. Un échec interrompt la livraison. La capture Jenkins et la promotion privée sont à confirmer.
 
 ## 42 à 44 · Métriques, traces et journaux, Q219 à Q233
