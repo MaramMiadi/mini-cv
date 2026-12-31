@@ -278,6 +278,10 @@ done
 
 ## 41 · Jenkins, Q216 à Q218
 
+**Agent sur la VM du laboratoire.** Créer un agent permanent entrant nommé et étiqueté `portfolio-lab`, avec un seul exécuteur, en mode exclusif. Utiliser `/var/lib/jenkins-agent/portfolio-lab` comme racine. Après la préparation des outils sous le compte `jenkins`, lancer `bash scripts/act8/jenkins-agent.sh` depuis le dépôt sur Ubuntu en tant qu’opérateur. Copier uniquement la valeur qui suit `-secret` depuis la fiche du nœud et la coller à l’invite masquée. Ne jamais inclure la commande de connexion dans les captures.
+
+Le [service de l’agent](scripts/act8/jenkins-agent.sh) utilise WebSocket sur la boucle locale, un compte distinct `portfolio-ci` et un fichier secret accessible à root, transmis par systemd. Le service utilise [la clé publique SSH de GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints). L’accès au démon Docker partagé donne des [privilèges équivalents à root](https://docs.docker.com/engine/install/linux-postinstall/). Limiter ce laboratoire aux jobs de confiance. Pour isoler le contrôleur, utiliser une machine séparée. Contrôler `systemctl is-active portfolio-lab-agent` et l’état en ligne dans Jenkins avant le premier build.
+
 Configurer le job Pipeline depuis SCM sur act8, chemin [delivery/Jenkinsfile](delivery/Jenkinsfile). Le Jenkinsfile historique demeure à la racine. Réserver le job à une branche de confiance relue et à un agent Linux isolé portant le label portfolio-lab. Installer Git, Node 22, Docker, Gitleaks, Semgrep, Trivy, Syft, Cosign, crane, kubectl, jq, yq v4, le plugin SSH Agent et vérifier la clé d’hôte GitHub.
 
 Sur la VM Ubuntu x86_64, le [script de préparation](scripts/act8/jenkins-tools.sh) installe Gitleaks, Trivy, Syft, crane et yq dans le compte de service après vérification SHA-256. Il réutilise l’image locale Semgrep par identifiant et monte uniquement le répertoire applicatif en lecture seule. Exécuter depuis la racine du dépôt sur l’agent Jenkins de laboratoire.
