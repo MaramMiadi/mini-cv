@@ -1,10 +1,31 @@
 pipeline {
   agent { label 'portfolio-lab' }
   options { disableConcurrentBuilds(); timeout(time: 55, unit: 'MINUTES'); skipDefaultCheckout() }
-  environment { PATH = "${env.HOME}/.local/portfolio-act8/bin:${env.PATH}:/snap/bin" }
+  environment {
+    PATH = "${env.HOME}/.local/portfolio-act8/bin:${env.PATH}:/snap/bin"
+    GITOPS_URL = 'git@github.com:MaramMiadi/devsecops-portfolio-gitops.git'
+  }
   stages {
     stage('Sources') {
       steps { deleteDir(); checkout scm; sh 'mkdir -p reports' }
+    }
+    stage('Accès GitOps') {
+      options { timeout(time: 1, unit: 'MINUTES') }
+      steps {
+        sshagent(credentials:['gitops-write']) {
+          sh '''set -eu
+            ssh-add -l
+            git ls-remote --exit-code "$GITOPS_URL" refs/heads/main
+          '''
+        }
+        withCredentials([file(credentialsId:'lab-read',variable:'KUBECONFIG')]) {
+          sh '''set -eu
+            for target in dev staging production; do
+              kubectl --request-timeout=8s -n argocd get application "portfolio-$target" -o name
+            done
+          '''
+        }
+      }
     }
     stage('Frontend') { steps { dir('nextjs-cv') { sh 'npm ci && npm test && npm audit --audit-level=high' } } }
     stage('API') { steps { sh 'bash scripts/act8/test-api.sh' } }

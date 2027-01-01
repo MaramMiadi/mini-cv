@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 case "$1" in
-  dev) git clone -b main git@github.com:MaramMiadi/devsecops-portfolio-gitops.git desired ;;
+  dev) git clone -b main "${GITOPS_URL:-git@github.com:MaramMiadi/devsecops-portfolio-gitops.git}" desired ;;
   staging) test -s reports/dev.synced ;;
   production) cmp reports/staging.synced reports/k6.passed ;;
   *) exit 2 ;;

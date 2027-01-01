@@ -278,6 +278,10 @@ done
 
 ## 41 · Jenkins, Q216 à Q218
 
+Le premier build a publié les deux images signées dans Harbor. GitHub a ensuite refusé la connexion SSH lors du clonage du dépôt GitOps (`Permission denied (publickey)`). Aucune promotion de ce build n’a atteint DEV.
+
+L’étape **Accès GitOps** affiche désormais l’empreinte avec `ssh-add -l`, vérifie la lecture de la branche `main` et teste l’accès aux trois applications Argo CD avant les tests. Comparer l’empreinte avec celle de la clé publique enregistrée dans **Settings → Deploy keys** du dépôt GitOps. Seul le push d’une promotion confirme le droit d’écriture. Si le jeton Kubernetes expire, relancer `scripts/act8/lab-read.sh` puis remplacer le fichier associé à `lab-read` dans Jenkins.
+
 **Agent sur la VM du laboratoire.** Créer un agent permanent entrant nommé et étiqueté `portfolio-lab`, avec un seul exécuteur, en mode exclusif. Utiliser `/var/lib/jenkins-agent/portfolio-lab` comme racine. Après la préparation des outils sous le compte `jenkins`, lancer `bash scripts/act8/jenkins-agent.sh` depuis le dépôt sur Ubuntu en tant qu’opérateur. Copier uniquement la valeur qui suit `-secret` depuis la fiche du nœud et la coller à l’invite masquée. Ne jamais inclure la commande de connexion dans les captures.
 
 Le [service de l’agent](scripts/act8/jenkins-agent.sh) utilise WebSocket sur la boucle locale, un compte distinct `portfolio-ci` et un fichier secret accessible à root, transmis par systemd. Le service utilise [la clé publique SSH de GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints). L’accès au démon Docker partagé donne des [privilèges équivalents à root](https://docs.docker.com/engine/install/linux-postinstall/). Limiter ce laboratoire aux jobs de confiance. Pour isoler le contrôleur, utiliser une machine séparée. Contrôler `systemctl is-active portfolio-lab-agent` et l’état en ligne dans Jenkins avant le premier build.
