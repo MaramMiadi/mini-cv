@@ -3,7 +3,8 @@ pipeline {
   options { disableConcurrentBuilds(); timeout(time: 55, unit: 'MINUTES'); skipDefaultCheckout() }
   environment {
     PATH = "${env.HOME}/.local/portfolio-act8/bin:${env.PATH}:/snap/bin"
-    GITOPS_URL = 'git@github.com:MaramMiadi/devsecops-portfolio-gitops.git'
+    GITOPS_URL = 'https://github.com/MaramMiadi/devsecops-portfolio-gitops.git'
+    GIT_TERMINAL_PROMPT = '0'
   }
   stages {
     stage('Sources') {
@@ -12,12 +13,7 @@ pipeline {
     stage('Accès GitOps') {
       options { timeout(time: 1, unit: 'MINUTES') }
       steps {
-        sshagent(credentials:['gitops-write']) {
-          sh '''set -eu
-            ssh-add -l
-            git ls-remote --exit-code "$GITOPS_URL" refs/heads/main
-          '''
-        }
+        sh 'git ls-remote --exit-code "$GITOPS_URL" refs/heads/main'
         withCredentials([file(credentialsId:'lab-read',variable:'KUBECONFIG')]) {
           sh '''set -eu
             for target in dev staging production; do
@@ -60,9 +56,10 @@ pipeline {
   post { always { archiveArtifacts artifacts:'reports/*', allowEmptyArchive:true } }
 }
 def promote(String target) {
-  sshagent(credentials:['gitops-write']) {
-    withCredentials([file(credentialsId:'lab-read',variable:'KUBECONFIG')]) {
-      sh "bash scripts/act8/promote.sh ${target}"
-    }
+  sh "bash scripts/act8/promote.sh ${target} prepare"
+  archiveArtifacts artifacts: "reports/${target}.patch,reports/${target}.base,reports/*.digest"
+  sh "bash scripts/act8/promote.sh ${target} wait"
+  withCredentials([file(credentialsId:'lab-read',variable:'KUBECONFIG')]) {
+    sh "bash scripts/act8/promote.sh ${target} verify"
   }
 }
