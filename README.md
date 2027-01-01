@@ -297,6 +297,10 @@ Sur une copie de la révision GitOps `d2ac766`, j’ai remplacé les deux digest
 
 ### Configuration et reprise
 
+Le build nº 5 a vérifié les signatures et publié son patch DEV dans les artefacts. Le poste Windows a transmis [036d080](https://github.com/MaramMiadi/devsecops-portfolio-gitops/commit/036d080167f6d81b60b358d402bb8a85e597814b) à GitHub. Jenkins a reconnu le contenu attendu. Argo CD indiquait encore `Synced / Healthy` pour `d2ac766`, avec un dernier contrôle à 12 h 49 UTC et un contrôleur en attente. La nouvelle révision DEV restait à valider.
+
+Pour ce laboratoire, le contrôle préalable refuse les états Argo CD dont la dernière réconciliation remonte à 15 minutes ou plus. Vérifier `kubectl -n argocd get pods` et les événements du contrôleur avant une nouvelle livraison. L'étape de promotion exige en plus la révision Git exacte et les deux images attendues.
+
 Depuis le commit `8260644`, **Accès GitOps** vérifie la lecture HTTPS de la branche `main` et les trois applications Argo CD. Jenkins publie les modifications proposées dans les artefacts du build. L’opérateur les vérifie et les publie depuis Windows avec son propre accès Git. Aucune clé GitHub en écriture n’est transmise au job. Voir la [procédure de promotion](docs/act8-laboratoire.md#3-suivre-la-livraison-dans-jenkins).
 
 **Agent sur la VM du laboratoire.** Créer un agent permanent entrant nommé et étiqueté `portfolio-lab`, avec un seul exécuteur, en mode exclusif. Utiliser `/var/lib/jenkins-agent/portfolio-lab` comme racine. Après la préparation des outils sous le compte `jenkins`, lancer `bash scripts/act8/jenkins-agent.sh` depuis le dépôt sur Ubuntu en tant qu’opérateur. Copier uniquement la valeur qui suit `-secret` depuis la fiche du nœud et la coller à l’invite masquée. Ne jamais inclure la commande de connexion dans les captures.

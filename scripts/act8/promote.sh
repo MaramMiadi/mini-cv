@@ -58,7 +58,14 @@ esac
 [[ $phase == verify ]] || exit 0
 for i in {1..100}; do
   state=$(kubectl -n argocd get application "portfolio-$env" -o json)
-  if jq -e --arg rev "$revision" '.status.sync.revision==$rev and .status.sync.status=="Synced" and .status.health.status=="Healthy"' <<< "$state"; then
+  summary=$(jq -r '.status | [.sync.revision,.sync.status,.health.status,.operationState.phase,([.conditions[]?.type]|join(","))] | @tsv' <<< "$state")
+  if [[ $summary != "${previous:-}" ]]; then
+    echo "portfolio-$env $summary"
+    jq -r '.status.resources[]? | select(.status=="OutOfSync") | [.kind,.name,.status] | @tsv' <<< "$state"
+    previous=$summary
+  fi
+  if jq -e --arg rev "$revision" '.status.sync.revision==$rev and .status.sync.status=="Synced" and .status.health.status=="Healthy"' <<< "$state" >/dev/null; then
+    jq -e '.status | {revision:.sync.revision,sync:.sync.status,health:.health.status,migrations:[.operationState.syncResult.resources[]? | select(.kind=="Job" and .name=="migrate") | {name,hookPhase,syncPhase}]}' <<< "$state" > "reports/$env.status.json"
     for app in api frontend; do
       kubectl -n "gitops-$env" rollout status deployment/"$app" --timeout=3m
       image=$(kubectl -n "gitops-$env" get deploy "$app" -o jsonpath='{.spec.template.spec.containers[0].image}')
@@ -70,4 +77,5 @@ for i in {1..100}; do
   fi
   sleep 6
 done
+echo "Délai dépassé pour portfolio-$env à la révision $revision" >&2
 exit 1

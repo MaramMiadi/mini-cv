@@ -15,9 +15,15 @@ pipeline {
       steps {
         sh 'git ls-remote --exit-code "$GITOPS_URL" refs/heads/main'
         withCredentials([file(credentialsId:'lab-read',variable:'KUBECONFIG')]) {
-          sh '''set -eu
+          sh '''set +x
+            set -eu
             for target in dev staging production; do
-              kubectl --request-timeout=8s -n argocd get application "portfolio-$target" -o name
+              state=$(kubectl --request-timeout=8s -n argocd get application "portfolio-$target" -o json)
+              printf '%s' "$state" | jq -er '[.metadata.name,.status.reconciledAt,.status.sync.status,.status.health.status] | @tsv'
+              printf '%s' "$state" | jq -e '(.status.reconciledAt | fromdateiso8601) as $last | (now - $last) < 900' >/dev/null || {
+                echo "Argo CD : état de $target absent ou vieux de 15 min ou plus. Vérifier le contrôleur." >&2
+                exit 1
+              }
             done
           '''
         }

@@ -3,6 +3,7 @@
 /.vagrant/
 /nextjs-cv/.next/
 # Security scan reports and local cache
+*jenkins-act8.conf
 reports/
 gitleaks-report.json
 .dependency-check-data/
