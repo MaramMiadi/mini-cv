@@ -45,6 +45,26 @@ Le tag bootstrap est provisoire. Sans première livraison, les applications peuv
 
 ## 3. Suivre la livraison dans Jenkins
 
+Le job lit le dépôt GitOps public par HTTPS. Le poste Windows publie les commits dans `MaramMiadi/devsecops-portfolio-gitops`. Laisser les droits GitHub hors de Jenkins et réserver le contrôleur aux utilisateurs autorisés.
+
+1. Attendre la ligne `Publication attendue` dans le build courant. Télécharger depuis ses artefacts les fichiers `dev.base`, `dev.patch`, `api.digest` et `frontend.digest` dans un dossier réservé à ce build.
+2. Dans Git Bash, ouvrir une copie propre du dépôt GitOps sur `main`. Vérifier que `git remote get-url origin` désigne le dépôt GitOps. Adapter le dossier et l’environnement dans le bloc ci-dessous.
+
+```bash
+env=dev
+proof="$HOME/Downloads/livraison-3"
+git pull --ff-only origin main &&
+test -z "$(git status --porcelain)" &&
+test "$(git rev-parse HEAD)" = "$(cat "$proof/$env.base")" &&
+git apply --check "$proof/$env.patch" &&
+git apply --index "$proof/$env.patch" &&
+git diff --cached
+```
+
+3. Contrôler que seul `overlays/<environnement>/kustomization.yaml` change. Comparer les deux digests au build et vérifier le rendu avec `kubectl kustomize "overlays/$env"`. Si le patch est vide, vérifier que le rendu correspond déjà aux images du build et laisser Jenkins poursuivre. En cas d’écart, arrêter la promotion.
+4. Après revue, exécuter `git commit -m "Promotion $env depuis Jenkins"` puis `git push origin HEAD:main`. Ne pas forcer le push. Jenkins attend le contenu exact de la proposition, puis la synchronisation Argo CD et les deux déploiements.
+5. Reprendre avec les artefacts `staging.base` et `staging.patch` du même build quand Jenkins les publie. Attendre la réussite de k6 avant de procéder de même pour `production`. En cas d’expiration du kubeconfig, renouveler `lab-read` selon le README.
+
 Configurer le job et les identifiants décrits dans le [README](../README.md). L’agent doit pouvoir joindre Harbor, GitHub et le serveur de l’API Kubernetes. Pour chaque environnement, attendre la migration et les deux Deployments avant de comparer les références.
 
 ```bash
