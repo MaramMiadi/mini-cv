@@ -12,7 +12,51 @@ src=/var/lib/jenkins/.local/portfolio-act8/bin
 url=http://127.0.0.1:8080
 ca="$HOME/harbor-certs/ca.crt"
 fail() { echo "$*" >&2; exit 1; }
+prepare_workdir() {
+  local parent=${root%/*}
+  sudo test ! -L "$parent" && sudo test ! -L "$root" ||
+    fail "Lien symbolique inattendu dans le chemin de travail"
+  if ! sudo test -e "$parent"; then
+    sudo install -d -o root -g "$account" -m 0710 "$parent"
+  elif ! sudo -H -u "$account" test -x "$parent"; then
+    sudo namei -l "$parent"
+    case $(sudo stat -c '%U:%G:%a' "$parent") in
+      root:root:700|root:portfolio-ci:700)
+        sudo chgrp "$account" "$parent"
+        sudo chmod g+x "$parent" ;;
+      *) fail "Droits du parent inattendus, vérifier avant modification" ;;
+    esac
+  fi
+  sudo install -d -o "$account" -g "$account" -m 0700 "$root"
+  sudo namei -l "$root"
+  sudo -H -u "$account" /bin/sh -ec 'cd "$1" && test -w . && test -r .' sh "$root" ||
+    fail "Le compte de service ne peut pas utiliser son répertoire"
+}
+start_agent() {
+  local invocation
+  if ! sudo systemctl restart "$unit"; then
+    sudo journalctl -u "$unit" -n 10 --no-pager
+    return 1
+  fi
+  invocation=$(systemctl show "$unit" -p InvocationID --value)
+  for i in {1..30}; do
+    if sudo journalctl "_SYSTEMD_INVOCATION_ID=$invocation" --no-pager -o cat | grep -E 'INFO: Connected$' >/dev/null; then
+      echo "portfolio-lab connecté"
+      return 0
+    fi
+    sleep 1
+  done
+  fail "Connexion non confirmée. Vérifier le nœud dans Jenkins et le journal local de $unit."
+}
 [[ $(id -u) != 0 && -t 0 ]] || fail "Lancer depuis un terminal Ubuntu avec le compte opérateur."
+if [[ ${1:-} == --repair-workdir ]]; then
+  sudo test -f "$conf/managed" && sudo test -f "/etc/systemd/system/$unit" &&
+    [[ $(getent passwd "$account" | cut -d: -f6,7) == "$home:/usr/sbin/nologin" ]] ||
+    fail "Agent géré introuvable"
+  prepare_workdir
+  start_agent
+  exit 0
+fi
 systemctl is-active --quiet jenkins || fail "Jenkins inactif"
 getent group docker >/dev/null || fail "Groupe docker absent"
 for tool in java curl git node npm docker jq cosign kubectl ssh-agent; do
@@ -40,7 +84,7 @@ else
   sudo touch "$conf/managed"
   sudo useradd --system --create-home --user-group --home-dir "$home" --shell /usr/sbin/nologin "$account"
 fi
-sudo install -d -o "$account" -g "$account" -m 0700 "$root"
+prepare_workdir
 sudo install -m 0644 "$tmp/agent.jar" "$tmp/ca.pem" "$tmp/known_hosts" "$conf/"
 sudo install -d -m 0755 "$conf/bin"
 for f in crane gitleaks semgrep syft trivy yq; do
@@ -91,13 +135,4 @@ fi
 sudo install -m 0644 "$tmp/$unit" "/etc/systemd/system/$unit"
 sudo systemctl daemon-reload
 sudo systemctl enable "$unit"
-sudo systemctl restart "$unit"
-invocation=$(systemctl show "$unit" -p InvocationID --value)
-for i in {1..30}; do
-  if sudo journalctl "_SYSTEMD_INVOCATION_ID=$invocation" --no-pager -o cat | grep -E 'INFO: Connected$' >/dev/null; then
-    echo "portfolio-lab connecté"
-    exit 0
-  fi
-  sleep 1
-done
-fail "Connexion non confirmée. Vérifier le nœud dans Jenkins et le journal local de $unit."
+start_agent
