@@ -1,0 +1,20 @@
+Jenkins livraison-act8 #1 | 85a228d | FAILURE (GitOps DEV)
+192.168.199.166:8443/portfolio/api@sha256:14099e06f1ab1cdabd95c6d8ae1840bce035c8c7396931896b52da9fb8b01f7f
+SPDX-2.3 packages=229 Rekor=4693204919
+192.168.199.166:8443/portfolio/frontend@sha256:2427da8f6f314ebf6c79122300416c69e50e3d7c424edff286ddfcf387800b04
+SPDX-2.3 packages=92 Rekor=4693208923
+
+Jenkins livraison-act8 #2 | 20414fc | Accès GitOps
+git@github.com: Permission denied (publickey).
+Finished: FAILURE
+
+Rendu local uniquement | GitOps d2ac766ae7ccba7b606c9abb901e5bceb91a3dcc
+dev Deployment/api digest=api harbor-read OK replicas=1
+dev Deployment/frontend digest=frontend harbor-read OK replicas=1
+dev Job/migrate digest=api harbor-read OK
+staging Deployment/api digest=api harbor-read OK replicas=2
+staging Deployment/frontend digest=frontend harbor-read OK replicas=2
+staging Job/migrate digest=api harbor-read OK
+production Deployment/api digest=api harbor-read OK replicas=3
+production Deployment/frontend digest=frontend harbor-read OK replicas=3
+production Job/migrate digest=api harbor-read OK

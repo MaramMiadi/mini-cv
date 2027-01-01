@@ -280,6 +280,23 @@ done
 
 Le premier build a publié les deux images signées dans Harbor. GitHub a ensuite refusé la connexion SSH lors du clonage du dépôt GitOps (`Permission denied (publickey)`). Aucune promotion de ce build n’a atteint DEV.
 
+![Build 1 de livraison-act8, de la récupération des sources au blocage GitOps](evidence/act8/q216-jenkins.webp)
+
+### Résultats du job livraison-act8
+
+Le build nº 1 (`85a228d`) a archivé pour chaque image un digest, la sortie JSON de la vérification Cosign et un inventaire SPDX 2.3. Les digests des fichiers et ceux des rapports Cosign concordent.
+
+| Image | Digest abrégé | Paquets recensés par Syft | Index Rekor |
+|---|---|---:|---:|
+| API | `14099e06f1ab…` | 229 | 4693204919 |
+| Frontend | `2427da8f6f31…` | 92 | 4693208923 |
+
+Le build nº 2 (`20414fc`) a chargé la clé ED25519 de l’agent. GitHub a refusé la lecture de `main` dès le contrôle SSH. Le job s’est arrêté en 18,4 secondes avant de construire de nouvelles images. Le dépôt GitOps ne contenait aucune clé de déploiement lors du contrôle.
+
+Sur une copie de la révision GitOps `d2ac766`, j’ai remplacé les deux digests par ceux du build nº 1 et exécuté `kubectl kustomize` pour chaque environnement. Les [résultats détaillés](evidence/act8/q216-218.txt) confirment que le Job de migration utilise la même image que l’API et que les neuf ressources référencent `harbor-read`. Les deux Deployments prévoient chacun une réplique en DEV, deux en STAGING et trois en PRODUCTION. Ce rendu local ne valide ni l’admission Kyverno ni la synchronisation par Argo CD. Le test k6 de Q242 porte sur une livraison antérieure.
+
+### Configuration et reprise
+
 L’étape **Accès GitOps** affiche désormais l’empreinte avec `ssh-add -l`, vérifie la lecture de la branche `main` et teste l’accès aux trois applications Argo CD avant les tests. Comparer l’empreinte avec celle de la clé publique enregistrée dans **Settings → Deploy keys** du dépôt GitOps. Seul le push d’une promotion confirme le droit d’écriture. Si le jeton Kubernetes expire, relancer `scripts/act8/lab-read.sh` puis remplacer le fichier associé à `lab-read` dans Jenkins.
 
 **Agent sur la VM du laboratoire.** Créer un agent permanent entrant nommé et étiqueté `portfolio-lab`, avec un seul exécuteur, en mode exclusif. Utiliser `/var/lib/jenkins-agent/portfolio-lab` comme racine. Après la préparation des outils sous le compte `jenkins`, lancer `bash scripts/act8/jenkins-agent.sh` depuis le dépôt sur Ubuntu en tant qu’opérateur. Copier uniquement la valeur qui suit `-secret` depuis la fiche du nœud et la coller à l’invite masquée. Ne jamais inclure la commande de connexion dans les captures.
@@ -295,7 +312,7 @@ sudo -H -u jenkins bash -s < scripts/act8/jenkins-tools.sh
 df -h /
 ```
 
-Les versions affichées contrôlent les outils de l’agent. Le lancement du job et les accès Harbor, GitOps et Kubernetes restent à vérifier séparément.
+Les versions affichées contrôlent les outils de l’agent. Avant d’autoriser l’écriture GitOps, rétablir l’authentification Jenkins et restreindre les droits de configuration et d’exécution du job. Vérifier ensuite l’accès au dépôt et la validité du kubeconfig.
 
 | Identifiant Jenkins | Usage |
 |---|---|
@@ -308,7 +325,7 @@ Les versions affichées contrôlent les outils de l’agent. Le lancement du job
 
 Le compte lit les trois Applications et suit les Deployments api et frontend. En STAGING, il peut aussi consulter le Service api, lire les Pods et ouvrir un transfert de port vers les Pods du namespace pour k6. Le script teste les accès et vérifie le refus de lecture des Secrets et de modification du Deployment api dans les quatre namespaces. Ces tests concernent le kubeconfig. Le compte système Jenkins ayant accès à Docker, réserver cet agent aux jobs de confiance.
 
-Les tests frontend et API utilisent une base éphémère pour l’API. Les scans précèdent la publication. Syft génère les SBOM SPDX. Le [script de signature](scripts/act8/sign.sh) pousse un candidat pour obtenir le digest du registre, signe et vérifie ce digest, puis publie le tag de release. La [promotion](scripts/act8/promote.sh) attend la bonne révision, Synced, Healthy et les deux digests déployés. Le [Job Prisma](gitops/base/migrate.yaml) est un hook Sync en vague 1, après PostgreSQL et avant les applications en vague 2. Un échec interrompt la livraison. La capture Jenkins et la promotion privée sont à confirmer.
+Les tests frontend et API utilisent une base éphémère pour l’API. Les scans précèdent la publication. Syft génère les SBOM SPDX. Le [script de signature](scripts/act8/sign.sh) pousse un candidat pour obtenir le digest du registre, signe et vérifie ce digest, puis publie le tag de release. La [promotion](scripts/act8/promote.sh) attend la bonne révision, Synced, Healthy et les deux digests déployés. Le [Job Prisma](gitops/base/migrate.yaml) est un hook Sync en vague 1, après PostgreSQL et avant les applications en vague 2. Un échec interrompt la livraison. La promotion automatisée reste à valider après rétablissement de l’accès SSH.
 
 ## 42 à 44 · Métriques, traces et journaux, Q219 à Q233
 
